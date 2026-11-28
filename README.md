@@ -1,52 +1,50 @@
-# DaunKu (`daunku_app`)
+# DaunKu (`daunku_app`) — V1
 
-Aplikasi mobile berbasis **Flutter** (target utama **Android**) untuk membantu perawatan tanaman melalui fitur **Diagnosis Tanaman** dan **Marketplace Pertanian**, terintegrasi dengan **Supabase** (Auth, Database, Storage, Edge Functions) dan **Midtrans Sandbox**.
+Aplikasi mobile berbasis **Flutter** (target utama **Android**) untuk perawatan tanaman dan belanja produk pertanian, yang menggabungkan fitur **Diagnosis Tanaman** dan **Marketplace Pertanian** terintegrasi dengan **Supabase** (Auth, Database, Storage, Edge Functions) dan **Midtrans Sandbox**.
 
 ---
 
-## Progres Pengembangan
+## Ringkasan Progres Menurut Rancangan Aplikasi DaunKu (`V1`)
 
-### Sudah Diimplementasikan
-- **Navigasi & Arsitektur Modular (`lib/navigation/`, `lib/core/`)**
-  - Navigasi utama 4 tab (**Beranda**, **Diagnosis**, **Marketplace**, **Profil**) dengan tema global Plus Jakarta Sans (`#125238`, `#F7F9F6`).
-  - Sinkronisasi state otomatis antar tab saat status autentikasi berubah atau setelah melakukan diagnosis.
-- **Autentikasi & Profil (`lib/features/auth/`, `lib/features/profile/`)**
-  - Registrasi, login, logout, edit profil, serta upload foto profil ke Supabase Storage bucket `avatars`.
-  - Tampilan mode pengunjung yang jujur saat belum login (menyembunyikan tombol keluar akun, hapus akun, dan pengaturan akun).
-  - Pengaturan preferensi notifikasi, halaman Bantuan & FAQ, serta alur penghapusan akun.
-- **Beranda (`lib/features/home/`)**
-  - Sapaan sesuai status login, informasi cuaca dari Open-Meteo, tips perawatan harian dari tabel `daily_care_tips`, ringkasan kuota & diagnosis terbaru, serta carousel produk rekomendasi dari Supabase.
-- **Diagnosis Tanaman (`lib/features/diagnosis/`)**
-  - Pengambilan/pemilihan foto tanaman, pengecekan kuota (`get_quota_info`), penyimpanan riwayat diagnosis (`diagnosis_history`), dan rekomendasi produk terkait.
-  - *Status AI:* alur analisis saat ini masih **mode demo / fondasi arsitektur**; integrasi model/API AI sungguhan ditunda ke tahap berikutnya.
-- **Marketplace, Keranjang, Checkout & Pesanan (`lib/features/marketplace/`, `cart/`, `checkout/`, `orders/`)**
-  - Katalog produk dari Supabase lengkap dengan pencarian, filter kategori, pengurutan, detail produk, wishlist, ulasan, dan laporan produk.
-  - Isolasi keranjang tamu vs pengguna login (`CartService.syncWithAuth`), manajemen alamat pengiriman, validasi harga/stok di server, pengurangan stok atomik via RPC `decrement_stock`, serta riwayat dan pembatalan pesanan.
-- **Pembayaran Midtrans Sandbox (`lib/features/payment/`, `supabase/functions/`)**
-  - Pembuatan tagihan **BCA Virtual Account**, **QRIS**, dan **Pembayaran Instan** secara aman di sisi server melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`).
-  - Tampilan pembayaran siap pakai (nomor VA satu baris anti-wrap, tampilan QRIS rapi dengan tombol salin tautan QR, tombol **Cek Status Pembayaran** full-width di bottom bar, serta copywriting bersih tanpa label `Sandbox`/`Demo`).
-  - Verifikasi status pembayaran melalui server/webhook tanpa menyimpan secret key di aplikasi klien.
-- **Notifikasi & Pengingat Rawat (`lib/features/notifications/`)**
-  - Daftar notifikasi dengan indikator unread dinamis pada header semua tab, serta fitur pengingat jadwal perawatan tanaman (`care_reminders`).
-- **Penjual, Langganan & Moderasi Admin (`lib/features/seller/`, `subscription/`, `admin/`)**
-  - Registrasi dan dashboard penjual, daftar paket langganan & kuota, serta dashboard moderasi laporan produk untuk admin.
-- **Database & Migrasi Supabase (`supabase/migrations/01`–`15`)**
-  - Skema tabel lengkap, konfigurasi storage bucket, fungsi RPC, seed produk awal, serta perbaikan policy RLS (`is_admin`, `is_order_buyer`, `is_order_seller`) agar bebas error rekursi (`42P17`).
+Mengacu pada [DaunKu_Rancangan_Modularisasi.md](DaunKu_Rancangan_Modularisasi.md) dan [DaunKu_Rancangan_Pengembangan_Fitur.md](DaunKu_Rancangan_Pengembangan_Fitur.md), berikut cakupan fitur (`F01`–`F17` & `KF-01`–`KF-21`) yang sudah dikerjakan hingga versi **DaunKu V1**:
 
-### Tahap Berikutnya (Rencana Lanjutan)
-- Integrasi model/API AI diagnosis penyakit tanaman yang sesungguhnya.
-- Penyempurnaan alur pengujian end-to-end webhook pembayaran & persiapan konfigurasi produksi saat siap rilis.
+| Modul / Rancangan | Cakupan Fitur (`KF` / `F`) | Status | Ringkasan Implementasi |
+| --- | --- | --- | --- |
+| **Fondasi & Modularisasi** | `F01`, Arsitektur Modular, Branding | **Selesai** | Pemisahan per fitur (`screens/`, `widgets/`, `models/`, `services/`), tema global Plus Jakarta Sans (`#125238`, `#F7F9F6`), logo resmi DaunKu di header 4 tab & adaptive launcher icon Android, serta `SafeArea` navigasi sistem bawah. |
+| **Autentikasi & Profil** | `F02`, `F03`, `KF-01`, `KF-02` | **Selesai** | Registrasi, login, logout, edit profil, upload foto profil ke bucket `avatars`, sinkronisasi avatar ke header seluruh tab, serta tampilan mode pengunjung yang jujur saat belum login. |
+| **Beranda** | Halaman Utama | **Selesai** | Sapaan pengguna dinamis, cuaca dari Open-Meteo, tips perawatan harian (`daily_care_tips`), ringkasan kuota (`Gratis`, `Pro`, `Ultra`), diagnosis terbaru, dan carousel produk rekomendasi dari Supabase. |
+| **Marketplace & Wishlist** | `F04`–`F06`, `KF-07`, `KF-08` | **Selesai** | Katalog produk Supabase, pencarian, filter kategori, pengurutan, detail produk, wishlist, ulasan produk (`KF-12`), dan pelaporan produk. |
+| **Keranjang, Checkout & Pesanan** | `F07`–`F09`, `KF-09`–`KF-11` | **Selesai** | Isolasi keranjang tamu vs pengguna login (`CartService.syncWithAuth`), manajemen alamat pengiriman, validasi harga/stok di server, pengurangan stok atomik (`decrement_stock`), pembatalan pesanan `pending_payment`, konfirmasi **Pesanan Diterima (Selesai)** oleh pembeli (`shipped` → `delivered`), serta ulasan setelah selesai. |
+| **Pembayaran Midtrans** | `F10`, `KF-10` | **Selesai** | Integrasi **BCA Virtual Account**, **QRIS**, dan **Pembayaran Instan** melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`), verifikasi status server/webhook, tampilan VA satu baris, QRIS siap pakai, dan UI bersih tanpa label `Sandbox`/`Demo`. |
+| **Penjual & Moderasi Admin** | `F11`–`F13`, `KF-13`–`KF-17`, `KF-20`–`KF-21` | **Selesai** | Registrasi penjual, dashboard toko, CRUD produk, manajemen pesanan masuk (`paid` → `processing` → `shipped`), serta dashboard moderasi laporan produk dan transaksi untuk admin. |
+| **Kuota & Langganan** | `KF-18`, `KF-19` | **Selesai** | Pengecekan kuota diagnosis (`get_quota_info`), paket **Pro Bulanan (`PRO`)** dan **Ultra Tahunan (`ULTRA`)** tanpa angka `999` pada tampilan kuota, terhubung ke alur pembayaran Edge Function. |
+| **Notifikasi & Pengingat** | `F16` | **Selesai** | Daftar notifikasi dengan indikator unread dinamis pada header seluruh tab, serta pengingat jadwal perawatan tanaman (`care_reminders`). |
+| **Bantuan, Pengaturan & Hapus Akun** | `F17`, `UC-020` | **Selesai** | Halaman Bantuan & FAQ dengan pencarian/kategori, pengaturan preferensi notifikasi, dan alur penghapusan akun teraudit. |
+| **Diagnosis Tanaman** | `F14`–`F15`, `KF-03`–`KF-06` | **Fondasi Selesai (AI Ditunda)** | Pengambilan foto kamera/galeri, upload gambar ke storage `diagnosis`, pencatatan kuota, riwayat diagnosis (`diagnosis_history`), dan fitur **hapus riwayat diagnosis** (satuan & hapus semua). *Model/API AI sungguhan belum diintegrasikan; halaman hasil jujur menampilkan status AI belum terhubung.* |
+
+---
+
+### Tahap Lanjutan (Setelah DaunKu V1)
+- Integrasi model/API AI diagnosis penyakit tanaman yang sesungguhnya pada `DiagnosisService._callAiService`.
+- Konfigurasi kunci produksi Midtrans (`MIDTRANS_IS_PRODUCTION=true`) apabila aplikasi siap dirilis ke publik.
 
 ---
 
 ## Struktur Utama Proyek
 
 ```text
+assets/
+└── images/               # daunku_logo.png (ikon header resmi)
+
 lib/
-├── app.dart
-├── main.dart
-├── core/                 # Konfigurasi Supabase, tema global, error handling
-├── navigation/           # Navigasi bawah 4 tab utama
+├── app.dart              # Konfigurasi MaterialApp & SafeArea navigasi bawah
+├── main.dart             # Entry point, inisialisasi Supabase & SystemUiOverlayStyle
+├── core/
+│   ├── config/           # Konfigurasi Supabase
+│   ├── errors/           # Penanganan exception aplikasi
+│   ├── theme/            # Tema global DaunKu (#125238, #F7F9F6)
+│   └── widgets/          # DaunKuLogoBadge & UserAvatarBadge
+├── navigation/           # MainNavigationScreen & MainBottomNav (4 tab utama)
 └── features/
     ├── admin/
     ├── auth/
@@ -64,9 +62,9 @@ lib/
 
 supabase/
 ├── functions/            # create-payment, payment-webhook, check-payment-status
-└── migrations/           # 01_initial_schema.sql s.d. 15_fix_orders_rls_recursion.sql
+└── migrations/           # 01_initial_schema.sql s.d. 16_polish_subscriptions_and_buyer_complete_order.sql
 
-test/                     # Unit & widget tests (7 file test)
+test/                     # 7 file unit & widget test (53 test cases)
 ```
 
 ---
@@ -74,8 +72,8 @@ test/                     # Unit & widget tests (7 file test)
 ## Menjalankan & Memverifikasi Proyek
 
 ### 1. Setup Database & Edge Functions (Supabase)
-1. Jalankan seluruh skrip migrasi secara berurutan pada **Supabase Dashboard → SQL Editor** mulai dari `01_initial_schema.sql` hingga `15_fix_orders_rls_recursion.sql`.
-2. Deploy Edge Functions di folder `supabase/functions/` (`create-payment`, `payment-webhook`, `check-payment-status`) dan atur secret `MIDTRANS_SERVER_KEY` (Sandbox) serta `MIDTRANS_IS_PRODUCTION=false`.
+1. Jalankan seluruh skrip migrasi secara berurutan pada **Supabase Dashboard → SQL Editor** mulai dari `01_initial_schema.sql` hingga `16_polish_subscriptions_and_buyer_complete_order.sql`.
+2. Deploy Edge Functions pada folder `supabase/functions/` (`create-payment`, `payment-webhook`, `check-payment-status`) dan atur secret `MIDTRANS_SERVER_KEY` (Sandbox) serta `MIDTRANS_IS_PRODUCTION=false`.
 
 ### 2. Pengujian Pembayaran (Midtrans Sandbox Simulator)
 Untuk menguji transaksi berhasil tanpa menggunakan saldo/rekening asli:
@@ -99,7 +97,7 @@ flutter test
 flutter run --release
 ```
 
-### Status Verifikasi Terakhir
+### Status Verifikasi DaunKu V1
 - `flutter analyze`: **No issues found!**
-- `flutter test`: **50/50 tests passed**
-- Build & uji perangkat Android (`--release`): terpasang dan terhubung dengan Supabase serta alur checkout/pembayaran sandbox berfungsi.
+- `flutter test`: **53/53 tests passed**
+- Perangkat Android (`--release`): logo launcher & header DaunKu aktif, navigasi bawah aman dari bar sistem Android, dan seluruh alur utama (Auth, Profil, Beranda, Marketplace, Checkout, Pembayaran, Pesanan, Diagnosis & Riwayat) telah diuji.
