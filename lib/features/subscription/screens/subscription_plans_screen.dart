@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../auth/services/auth_service.dart';
+import '../../payment/screens/payment_screen.dart';
 import '../models/subscription_models.dart';
 import '../services/subscription_service.dart';
 
@@ -100,7 +101,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Pembayaran saat ini dalam mode demo/sandbox.',
+                      'Pembayaran diproses melalui payment gateway sandbox. Status Premium aktif setelah verifikasi server.',
                       style: TextStyle(fontSize: 11, color: Color(0xFF9A6700)),
                     ),
                   ),
@@ -128,81 +129,24 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    setState(() => _isLoading = true);
-
-    try {
-      await _subscriptionService.subscribe(
-        userId: user.id,
-        plan: plan,
-        paymentReference:
-            'DEMO-${DateTime.now().millisecondsSinceEpoch % 1000000}',
-      );
-
-      if (!mounted) return;
-
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: AppTheme.softGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.workspace_premium,
-                  color: AppTheme.forest,
-                  size: 40,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Premium Aktif! 🎉',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Paket ${plan.name} berhasil diaktifkan. '
-                'Nikmati kuota diagnosis yang lebih banyak!',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppTheme.mutedText),
-              ),
-            ],
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.forest,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Lanjutkan'),
-            ),
-          ],
+    // Arahkan ke PaymentScreen (Midtrans Sandbox via Edge Function) agar status
+    // Premium hanya aktif setelah pembayaran terverifikasi di server/webhook.
+    final paid = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => PaymentScreen(
+          subscriptionPlanId: plan.id,
+          paymentMethod: 'bca_va',
+          displayAmount: plan.price,
+          title: 'Pembayaran Premium (${plan.name})',
         ),
-      );
+      ),
+    );
 
-      _loadData();
-    } catch (e) {
-      if (!mounted) return;
-      _showMessage(e.toString());
-      setState(() => _isLoading = false);
+    if (!mounted) return;
+    if (paid == true) {
+      _showMessage('Pembayaran terverifikasi! Paket ${plan.name} kini aktif.');
     }
+    _loadData();
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class MarketplaceSortRow extends StatelessWidget {
@@ -28,11 +29,7 @@ class MarketplaceSortRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
             child: Row(
               children: [
-                const Icon(
-                  Icons.filter_list,
-                  size: 18,
-                  color: AppTheme.forest,
-                ),
+                const Icon(Icons.filter_list, size: 18, color: AppTheme.forest),
                 const SizedBox(width: 6),
                 Text(
                   'Urutkan: ',

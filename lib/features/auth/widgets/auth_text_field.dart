@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class AuthTextField extends StatelessWidget {
@@ -56,15 +57,14 @@ class AuthTextField extends StatelessWidget {
               fontSize: 14,
               color: AppTheme.mutedText.withValues(alpha: 0.7),
             ),
-            prefixIcon: Icon(
-              prefixIcon,
-              size: 20,
-              color: AppTheme.mutedText,
-            ),
+            prefixIcon: Icon(prefixIcon, size: 20, color: AppTheme.mutedText),
             suffixIcon: suffixIcon,
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: Color(0xFFDCE4DD)),
@@ -83,7 +83,10 @@ class AuthTextField extends StatelessWidget {
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFC62828), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFFC62828),
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -91,4 +94,3 @@ class AuthTextField extends StatelessWidget {
     );
   }
 }
-

@@ -1,7 +1,10 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../cart/services/cart_service.dart';
+import '../../notifications/services/notification_service.dart';
 
 class MarketplaceHeader extends StatelessWidget {
   const MarketplaceHeader({
@@ -20,6 +23,7 @@ class MarketplaceHeader extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final cartService = CartService();
+    final notificationService = NotificationService();
 
     return ClipRect(
       child: BackdropFilter(
@@ -74,7 +78,10 @@ class MarketplaceHeader extends StatelessWidget {
                       IconButton(
                         tooltip: 'Keranjang Belanja',
                         onPressed: onCartTap,
-                        icon: const Icon(Icons.shopping_cart_outlined, color: AppTheme.forest),
+                        icon: const Icon(
+                          Icons.shopping_cart_outlined,
+                          color: AppTheme.forest,
+                        ),
                       ),
                       if (count > 0)
                         Positioned(
@@ -86,7 +93,10 @@ class MarketplaceHeader extends StatelessWidget {
                               color: Color(0xFFC62828),
                               shape: BoxShape.circle,
                             ),
-                            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
                             child: Text(
                               '$count',
                               textAlign: TextAlign.center,
@@ -103,28 +113,34 @@ class MarketplaceHeader extends StatelessWidget {
                 },
               ),
 
-              // Notification Button
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    tooltip: 'Notifikasi',
-                    onPressed: onNotificationTap,
-                    icon: const Icon(Icons.notifications_outlined),
-                  ),
-                  Positioned(
-                    top: 10,
-                    right: 12,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFC62828),
-                        shape: BoxShape.circle,
+              // Notification Button (badge merah hanya muncul bila ada notifikasi belum dibaca)
+              ValueListenableBuilder<int>(
+                valueListenable: notificationService.unreadCountNotifier,
+                builder: (context, unreadCount, _) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Notifikasi',
+                        onPressed: onNotificationTap,
+                        icon: const Icon(Icons.notifications_outlined),
                       ),
-                    ),
-                  ),
-                ],
+                      if (unreadCount > 0)
+                        Positioned(
+                          top: 10,
+                          right: 12,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFC62828),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(width: 4),
 

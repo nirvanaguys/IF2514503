@@ -26,7 +26,7 @@ class ReviewService {
     try {
       final response = await client
           .from('product_reviews')
-          .select('*, profiles(display_name)')
+          .select('*')
           .eq('product_id', productId)
           .order('created_at', ascending: false);
 
@@ -164,7 +164,7 @@ class ReviewService {
       final response = await client
           .from('product_reviews')
           .insert(payload)
-          .select('*, profiles(display_name)')
+          .select('*')
           .single();
 
       return ReviewModel.fromJson(response);

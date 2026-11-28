@@ -5,6 +5,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../cart/models/cart_item_model.dart';
 import '../../cart/services/cart_service.dart';
 import '../../marketplace/models/product_model.dart';
+import '../../marketplace/services/marketplace_service.dart';
 import '../../orders/models/order_model.dart';
 import '../../orders/services/order_service.dart';
 import '../models/address_model.dart';
@@ -96,22 +97,40 @@ class CheckoutService {
     required String effectiveKey,
   }) async {
     // 1. Ambil data produk terbaru dari database untuk validasi harga & stok
+    final uuidRegex = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+    );
     final productIds = items.map((it) => it.productId).toList();
+    if (productIds.any((id) => !uuidRegex.hasMatch(id))) {
+      throw const ValidationException(
+        'Produk di keranjang bukan berasal dari katalog database aktif. '
+        'Kosongkan keranjang dan muat ulang katalog Marketplace.',
+      );
+    }
+
     final List<ProductModel> serverProducts;
 
     try {
       final response = await client
           .from('products')
-          .select('*, categories(name), seller_profiles(store_name)')
+          .select('*, categories(name)')
           .inFilter('id', productIds)
           .eq('is_published', true);
 
-      final list = response as List<dynamic>;
-      serverProducts = list.map((json) => ProductModel.fromJson(json)).toList();
+      final rawList = (response as List<dynamic>)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final enriched = await MarketplaceService.enrichStoreNames(
+        client,
+        rawList,
+      );
+      serverProducts = enriched
+          .map((json) => ProductModel.fromJson(json))
+          .toList();
     } catch (e) {
       debugPrint('Notice fetchProducts for checkout: $e');
       throw const DatabaseException(
-        'Gagal memverifikasi data produk. Silakan coba lagi.',
+        'Gagal memverifikasi data produk dari database. Silakan coba lagi.',
       );
     }
 
@@ -158,8 +177,7 @@ class CheckoutService {
     }
 
     final int total = subtotal + shippingCost;
-    final paymentReference =
-        'VA-8829-${DateTime.now().millisecondsSinceEpoch % 1000000}';
+    const String? paymentReference = null;
 
     try {
       // 3. Buat order di database
@@ -317,8 +335,7 @@ class CheckoutService {
       total: total,
       shippingAddressSnapshot: address.toJson(),
       paymentProvider: paymentProvider,
-      paymentReference:
-          'VA-8829-${DateTime.now().millisecondsSinceEpoch % 1000000}',
+      paymentReference: null,
       createdAt: DateTime.now(),
       items: orderItems,
     );

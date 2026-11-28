@@ -51,7 +51,8 @@ class ProductModel {
   }
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
-    final imagePaths = (json['image_paths'] as List<dynamic>?)
+    final imagePaths =
+        (json['image_paths'] as List<dynamic>?)
             ?.map((e) => e.toString())
             .toList() ??
         [];
@@ -65,9 +66,11 @@ class ProductModel {
       id: json['id'] as String,
       name: json['name'] as String? ?? 'Produk Tanaman',
       description: json['description'] as String? ?? '',
-      storeName: json['seller_profiles']?['store_name'] as String? ??
+      storeName:
+          json['seller_profiles']?['store_name'] as String? ??
           (json['store_name'] as String? ?? 'Toko DaunKu'),
-      category: json['categories']?['name'] as String? ??
+      category:
+          json['categories']?['name'] as String? ??
           (json['category'] as String? ?? 'Semua'),
       categoryId: json['category_id'] as String?,
       sellerId: json['seller_id'] as String?,
@@ -142,4 +145,3 @@ class ProductModel {
 
 /// Typedef alias untuk menjaga kompatibilitas dengan MarketProduct yang sudah ada
 typedef MarketProduct = ProductModel;
-

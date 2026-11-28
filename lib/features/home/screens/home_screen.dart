@@ -1,10 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '../../auth/services/auth_service.dart';
+import '../../diagnosis/screens/diagnosis_history_screen.dart';
+import '../../diagnosis/screens/diagnosis_result_screen.dart';
+import '../../diagnosis/services/diagnosis_service.dart';
+import '../../marketplace/models/product_model.dart';
+import '../../marketplace/screens/product_detail_screen.dart';
+import '../../notifications/screens/notifications_screen.dart';
+import '../../notifications/services/notification_service.dart';
 import '../../subscription/models/subscription_models.dart';
 import '../../subscription/screens/subscription_plans_screen.dart';
 import '../../subscription/services/subscription_service.dart';
-import '../data/home_demo_data.dart';
+import '../services/home_service.dart';
 import '../widgets/widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -13,11 +23,13 @@ class HomeScreen extends StatefulWidget {
     this.onStartDiagnosis,
     this.onOpenMarketplace,
     this.onOpenProfile,
+    this.tabActivationListenable,
   });
 
   final VoidCallback? onStartDiagnosis;
   final VoidCallback? onOpenMarketplace;
   final VoidCallback? onOpenProfile;
+  final ValueNotifier<int>? tabActivationListenable;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -26,106 +38,290 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _authService = AuthService();
   final _subscriptionService = SubscriptionService();
+  final _diagnosisService = DiagnosisService();
+  final _homeService = HomeService();
+  final _notificationService = NotificationService();
+
+  StreamSubscription<supa.AuthState>? _authSubscription;
+
+  String _displayName = 'Sahabat DaunKu';
   QuotaInfo _quotaInfo = QuotaInfo.freeDefault;
+
+  WeatherInfo _weather = const WeatherInfo.unavailable();
+  bool _isLoadingWeather = true;
+
+  List<ProductModel> _recommendedProducts = [];
+  bool _isLoadingProducts = true;
+  String? _productsError;
+
+  DiagnosisResult? _latestDiagnosis;
+  bool _isLoadingDiagnosis = false;
+
+  DailyCareTipModel? _dailyTip;
+  bool _isLoadingTip = true;
 
   @override
   void initState() {
     super.initState();
-    _loadQuota();
+    _loadAllHomeData();
+    _authSubscription = _authService.authStateChanges.listen((_) {
+      _loadUserScopedData();
+    });
+    DiagnosisService.diagnosisUpdatedNotifier.addListener(_onDiagnosisUpdated);
+    widget.tabActivationListenable?.addListener(_onTabActivated);
   }
 
-  Future<void> _loadQuota() async {
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    DiagnosisService.diagnosisUpdatedNotifier.removeListener(
+      _onDiagnosisUpdated,
+    );
+    widget.tabActivationListenable?.removeListener(_onTabActivated);
+    super.dispose();
+  }
+
+  void _onDiagnosisUpdated() {
+    _loadUserScopedData();
+  }
+
+  void _onTabActivated() {
+    if (widget.tabActivationListenable?.value == 0) {
+      _loadUserScopedData();
+    }
+  }
+
+  Future<void> _loadAllHomeData() async {
+    await Future.wait([
+      _loadUserScopedData(),
+      _loadRecommendedProducts(),
+      _loadDailyTip(),
+    ]);
+  }
+
+  Future<void> _loadUserScopedData() async {
     final user = _authService.currentUser;
-    if (user != null) {
-      final info = await _subscriptionService.getQuotaInfo(user.id);
+    if (user == null) {
+      await _notificationService.refreshUnreadCount(null);
       if (mounted) {
-        setState(() => _quotaInfo = info);
+        setState(() {
+          _displayName = 'Sahabat DaunKu';
+          _quotaInfo = QuotaInfo.freeDefault;
+          _latestDiagnosis = null;
+          _isLoadingDiagnosis = false;
+        });
+      }
+      await _loadWeather();
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _isLoadingDiagnosis = true);
+    }
+
+    final results = await Future.wait([
+      _authService.fetchCurrentProfile(),
+      _subscriptionService.getQuotaInfo(user.id),
+      _diagnosisService.fetchHistory(user.id),
+      _homeService.fetchUserDefaultCity(user.id),
+      _notificationService.refreshUnreadCount(user.id),
+    ]);
+
+    final profile = results[0] as dynamic;
+    final quota = results[1] as QuotaInfo;
+    final history = results[2] as List<DiagnosisResult>;
+    final defaultCity = results[3] as String?;
+
+    if (mounted) {
+      final rawName = (profile?.displayName as String?)?.trim() ?? '';
+      final firstName = rawName.isNotEmpty
+          ? rawName.split(' ').first
+          : 'Sahabat DaunKu';
+      setState(() {
+        _displayName = firstName;
+        _quotaInfo = quota;
+        _latestDiagnosis = history.isNotEmpty ? history.first : null;
+        _isLoadingDiagnosis = false;
+      });
+    }
+
+    await _loadWeather(cityName: defaultCity);
+  }
+
+  Future<void> _loadWeather({String? cityName}) async {
+    if (mounted) {
+      setState(() => _isLoadingWeather = true);
+    }
+    final weather = await _homeService.fetchCurrentWeather(cityName: cityName);
+    if (mounted) {
+      setState(() {
+        _weather = weather;
+        _isLoadingWeather = false;
+      });
+    }
+  }
+
+  Future<void> _loadRecommendedProducts() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingProducts = true;
+        _productsError = null;
+      });
+    }
+
+    try {
+      final products = await _homeService.fetchRecommendedProducts();
+      if (mounted) {
+        setState(() {
+          _recommendedProducts = products;
+          _isLoadingProducts = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _recommendedProducts = [];
+          _productsError = 'Gagal memuat produk rekomendasi dari database. Periksa koneksi Anda.';
+          _isLoadingProducts = false;
+        });
       }
     }
   }
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _loadDailyTip() async {
+    if (mounted) {
+      setState(() => _isLoadingTip = true);
+    }
+    final tip = await _homeService.fetchDailyCareTip();
+    if (mounted) {
+      setState(() {
+        _dailyTip = tip;
+        _isLoadingTip = false;
+      });
+    }
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+    );
+  }
+
+  void _openDiagnosisHistory() {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (context) => const DiagnosisHistoryScreen(),
+          ),
+        )
+        .then((_) => _loadUserScopedData());
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLoggedIn = _authService.isAuthenticated;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             HomeHeader(
-              onNotificationTap: () =>
-                  _showMessage(context, 'Notifikasi belum tersedia.'),
+              onNotificationTap: _openNotifications,
               onProfileTap: widget.onOpenProfile,
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Sapaan & Cuaca
-                    const GreetingWeatherSection(
-                      userName: HomeDemoData.userName,
-                      temperature: HomeDemoData.weatherTemperature,
-                      weatherCondition: HomeDemoData.weatherCondition,
-                    ),
-                    const SizedBox(height: 16),
+              child: RefreshIndicator(
+                onRefresh: _loadAllHomeData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Sapaan Pengguna Nyata & Cuaca Open-Meteo
+                      GreetingWeatherSection(
+                        userName: _displayName,
+                        temperature: _weather.temperatureText,
+                        weatherCondition: _weather.conditionText,
+                        isWeatherLoading: _isLoadingWeather,
+                        isWeatherAvailable: _weather.isAvailable,
+                        weatherCode: _weather.weatherCode,
+                      ),
+                      const SizedBox(height: 16),
 
-                    // 2. Hero Diagnosis Card
-                    HeroDiagnosisCard(
-                      onDiagnosisTap: () {
-                        widget.onStartDiagnosis?.call();
-                      },
-                    ),
-                    const SizedBox(height: 14),
+                      // 2. Hero Diagnosis Card
+                      HeroDiagnosisCard(
+                        onDiagnosisTap: () {
+                          widget.onStartDiagnosis?.call();
+                        },
+                      ),
+                      const SizedBox(height: 14),
 
-                    // 3. Kuota Diagnosis Card (data nyata)
-                    HomeQuotaCard(
-                      usedQuota: _quotaInfo.remaining,
-                      totalQuota: _quotaInfo.quotaLimit,
-                      onUpgradeTap: () {
-                        Navigator.of(context)
-                            .push(
+                      // 3. Kuota Diagnosis Card (data nyata)
+                      HomeQuotaCard(
+                        usedQuota: _quotaInfo.remaining,
+                        totalQuota: _quotaInfo.quotaLimit,
+                        onUpgradeTap: () {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const SubscriptionPlansScreen(),
+                                ),
+                              )
+                              .then((_) => _loadUserScopedData());
+                        },
+                      ),
+                      const SizedBox(height: 20),
+
+                      // 4. Produk Rekomendasi Nyata dari Database
+                      RecommendedProductsCarousel(
+                        products: _recommendedProducts,
+                        isLoading: _isLoadingProducts,
+                        errorMessage: _productsError,
+                        onRetry: _loadRecommendedProducts,
+                        onSeeAllTap: () => widget.onOpenMarketplace?.call(),
+                        onProductTap: (product) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProductDetailScreen(product: product),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 20),
+
+                      // 5. Diagnosis Terakhir Nyata & Tombol Lihat Riwayat
+                      RecentDiagnosisCard(
+                        latestDiagnosis: _latestDiagnosis,
+                        isLoggedIn: isLoggedIn,
+                        isLoading: _isLoadingDiagnosis,
+                        onSeeHistoryTap: _openDiagnosisHistory,
+                        onStartDiagnosisTap: () =>
+                            widget.onStartDiagnosis?.call(),
+                        onTap: () {
+                          if (_latestDiagnosis != null) {
+                            Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    const SubscriptionPlansScreen(),
+                                builder: (context) => DiagnosisResultScreen(
+                                  result: _latestDiagnosis!,
+                                ),
                               ),
-                            )
-                            .then((_) => _loadQuota());
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 4. Produk Rekomendasi
-                    RecommendedProductsCarousel(
-                      products: HomeDemoData.recommendedProducts,
-                      onSeeAllTap: () => widget.onOpenMarketplace?.call(),
-                      onProductTap: (product) =>
-                          widget.onOpenMarketplace?.call(),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 5. Diagnosis Terakhir
-                    RecentDiagnosisCard(
-                      item: HomeDemoData.recentDiagnosis,
-                      onSeeHistoryTap: () => _showMessage(
-                        context,
-                        'Riwayat lengkap akan tersedia pada tahap riwayat.',
+                            );
+                          }
+                        },
                       ),
-                      onTap: () => _showMessage(
-                        context,
-                        'Detail riwayat diagnosis demo: Monstera Deliciosa.',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // 6. Tip Edukasi Cepat
-                    const DailyCareTipCard(tipText: HomeDemoData.dailyTip),
-                  ],
+                      // 6. Tip Edukasi Harian Nyata dari Database
+                      DailyCareTipCard(
+                        isLoading: _isLoadingTip,
+                        tipTitle: _dailyTip?.title ?? 'Tips Perawatan Hari Ini',
+                        tipText: _dailyTip?.content ?? 'Tips perawatan harian belum tersedia dari server. Tarik layar untuk memuat ulang.',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

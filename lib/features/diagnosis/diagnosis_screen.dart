@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '../auth/services/auth_service.dart';
+import '../notifications/screens/notifications_screen.dart';
 import '../subscription/models/subscription_models.dart';
 import '../subscription/screens/subscription_plans_screen.dart';
 import '../subscription/services/subscription_service.dart';
@@ -13,7 +16,14 @@ import 'services/diagnosis_service.dart';
 import 'widgets/widgets.dart';
 
 class DiagnosisScreen extends StatefulWidget {
-  const DiagnosisScreen({super.key});
+  const DiagnosisScreen({
+    super.key,
+    this.onOpenProfile,
+    this.tabActivationListenable,
+  });
+
+  final VoidCallback? onOpenProfile;
+  final ValueNotifier<int>? tabActivationListenable;
 
   @override
   State<DiagnosisScreen> createState() => _DiagnosisScreenState();
@@ -24,6 +34,8 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   final AuthService _authService = AuthService();
   final SubscriptionService _subscriptionService = SubscriptionService();
   final DiagnosisService _diagnosisService = DiagnosisService();
+
+  StreamSubscription<supa.AuthState>? _authSubscription;
 
   String _selectedCategory = 'Semua';
   File? _selectedImage;
@@ -42,14 +54,53 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   void initState() {
     super.initState();
     _loadQuota();
+    _authSubscription = _authService.authStateChanges.listen((_) {
+      _handleAuthChanged();
+    });
+    widget.tabActivationListenable?.addListener(_onTabActivated);
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    widget.tabActivationListenable?.removeListener(_onTabActivated);
+    super.dispose();
+  }
+
+  void _onTabActivated() {
+    if (widget.tabActivationListenable?.value == 1) {
+      _loadQuota();
+    }
+  }
+
+  void _handleAuthChanged() {
+    final user = _authService.currentUser;
+    if (user == null) {
+      // Saat logout: bersihkan preview foto & reset kuota ke default
+      if (mounted) {
+        setState(() {
+          _selectedImage = null;
+          _selectedCategory = 'Semua';
+          _quotaInfo = QuotaInfo.freeDefault;
+          _isAnalyzing = false;
+          _isPickingImage = false;
+        });
+      }
+      return;
+    }
+    _loadQuota();
   }
 
   Future<void> _loadQuota() async {
     final user = _authService.currentUser;
-    if (user != null) {
-      final info = await _subscriptionService.getQuotaInfo(user.id);
-      if (mounted) setState(() => _quotaInfo = info);
+    if (user == null) {
+      if (mounted) {
+        setState(() => _quotaInfo = QuotaInfo.freeDefault);
+      }
+      return;
     }
+    final info = await _subscriptionService.getQuotaInfo(user.id);
+    if (mounted) setState(() => _quotaInfo = info);
   }
 
   Future<void> _handleAnalyze() async {
@@ -73,7 +124,9 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
       if (!mounted) return;
 
       // Refresh kuota
-      _loadQuota();
+      await _loadQuota();
+
+      if (!mounted) return;
 
       // Navigasi ke halaman hasil
       Navigator.of(context).push(
@@ -105,7 +158,6 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
         setState(() => _selectedImage = File(pickedImage.path));
         _showMessage('Foto berhasil dipilih. Preview tersedia di bawah.');
       }
-      // Jika pengguna membatalkan pemilihan, layar tetap seperti semula.
     } on PlatformException catch (error) {
       if (!mounted) return;
       _showMessage('Tidak dapat membuka foto: ${error.message ?? error.code}');
@@ -130,9 +182,20 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
         child: Column(
           children: [
             DiagnosisHeader(
-              onNotificationTap: () =>
-                  _showMessage('Notifikasi belum tersedia.'),
-              onProfileTap: () => _showMessage('Profil belum tersedia.'),
+              onNotificationTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsScreen(),
+                  ),
+                );
+              },
+              onProfileTap: () {
+                if (widget.onOpenProfile != null) {
+                  widget.onOpenProfile!();
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
             ),
             Expanded(
               child: SingleChildScrollView(

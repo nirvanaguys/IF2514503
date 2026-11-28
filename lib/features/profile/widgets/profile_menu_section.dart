@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class ProfileMenuItem {
@@ -85,14 +86,18 @@ class ProfileMenuGroup extends StatelessWidget {
                 return InkWell(
                   onTap: item.onTap,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     child: Row(
                       children: [
                         Container(
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: item.iconBackgroundColor ?? AppTheme.softGreen,
+                            color:
+                                item.iconBackgroundColor ?? AppTheme.softGreen,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -112,7 +117,9 @@ class ProfileMenuGroup extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: item.titleColor ?? const Color(0xFF101F16),
+                                  color:
+                                      item.titleColor ??
+                                      const Color(0xFF101F16),
                                 ),
                               ),
                               if (item.subtitle != null) ...[
@@ -133,7 +140,10 @@ class ProfileMenuGroup extends StatelessWidget {
                         if (item.badgeText != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: item.badgeColor ?? AppTheme.softGreen,
                               borderRadius: BorderRadius.circular(10),

@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+
 import '../../../core/errors/app_exception.dart';
 import '../models/user_profile.dart';
 
@@ -8,7 +10,7 @@ class AuthService {
   final supa.SupabaseClient? _client;
 
   AuthService({supa.SupabaseClient? client})
-      : _client = client ?? _resolveClient();
+    : _client = client ?? _resolveClient();
 
   static supa.SupabaseClient? _resolveClient() {
     try {
@@ -134,7 +136,8 @@ class AuthService {
         return UserProfile.fromJson(data, fallbackEmail: user.email ?? '');
       }
 
-      final fallbackName = user.userMetadata?['display_name'] as String? ??
+      final fallbackName =
+          user.userMetadata?['display_name'] as String? ??
           (user.email?.split('@').first ?? 'Pengguna DaunKu');
 
       return UserProfile(

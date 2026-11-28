@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_text_field.dart';
@@ -80,7 +81,11 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppTheme.forest),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: AppTheme.forest,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -138,12 +143,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFDAD6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFC62828).withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: const Color(0xFFC62828).withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline, size: 20, color: Color(0xFFC62828)),
+                        const Icon(
+                          Icons.error_outline,
+                          size: 20,
+                          color: Color(0xFFC62828),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -189,7 +200,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                       size: 20,
                       color: AppTheme.mutedText,
                     ),
@@ -245,10 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const Text(
                       'Belum punya akun? ',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.mutedText,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppTheme.mutedText),
                     ),
                     GestureDetector(
                       onTap: () {

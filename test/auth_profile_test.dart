@@ -15,7 +15,10 @@ void main() {
         'created_at': '2026-01-01T00:00:00.000Z',
       };
 
-      final profile = UserProfile.fromJson(json, fallbackEmail: 'budi@daunku.com');
+      final profile = UserProfile.fromJson(
+        json,
+        fallbackEmail: 'budi@daunku.com',
+      );
 
       expect(profile.id, 'user-uuid-123');
       expect(profile.displayName, 'Budi Santoso');
@@ -43,12 +46,10 @@ void main() {
   });
 
   group('Auth & Profile UI screens render test', () {
-    testWidgets('LoginScreen renders required inputs and buttons', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: LoginScreen(),
-        ),
-      );
+    testWidgets('LoginScreen renders required inputs and buttons', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
       expect(find.text('Selamat Datang Kembali'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
@@ -58,11 +59,7 @@ void main() {
     });
 
     testWidgets('RegisterScreen renders registration form', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: RegisterScreen(),
-        ),
-      );
+      await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
 
       expect(find.text('Buat Akun Baru'), findsOneWidget);
       expect(find.text('Nama Lengkap'), findsOneWidget);
@@ -81,9 +78,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: EditProfileScreen(initialProfile: profile),
-        ),
+        const MaterialApp(home: EditProfileScreen(initialProfile: profile)),
       );
 
       expect(find.text('Edit Profil'), findsOneWidget);
@@ -93,4 +88,3 @@ void main() {
     });
   });
 }
-

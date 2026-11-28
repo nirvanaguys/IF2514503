@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class MarketplaceSearchBar extends StatelessWidget {
@@ -76,11 +77,7 @@ class MarketplaceSearchBar extends StatelessWidget {
               color: colorScheme.surfaceContainer,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.tune,
-              color: AppTheme.forest,
-              size: 22,
-            ),
+            child: const Icon(Icons.tune, color: AppTheme.forest, size: 22),
           ),
         ),
       ],

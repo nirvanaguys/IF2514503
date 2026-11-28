@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
+import '../../auth/screens/login_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../../cart/services/cart_service.dart';
 import '../../orders/screens/orders_screen.dart';
+import '../../payment/screens/payment_screen.dart';
 import '../models/address_model.dart';
 import '../services/address_service.dart';
 import '../services/checkout_service.dart';
@@ -36,7 +39,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _loadInitialAddress() async {
     setState(() => _isLoading = true);
     final user = _authService.currentUser;
-    final addresses = await _addressService.fetchAddresses(user?.id ?? '');
+    if (user == null) {
+      if (mounted) {
+        setState(() {
+          _selectedAddress = null;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+    final addresses = await _addressService.fetchAddresses(user.id);
     if (mounted) {
       setState(() {
         if (addresses.isNotEmpty) {
@@ -44,6 +56,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             (a) => a.isDefault,
             orElse: () => addresses.first,
           );
+        } else {
+          _selectedAddress = null;
         }
         _isLoading = false;
       });
@@ -57,9 +71,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _changeAddress() async {
+    if (_authService.currentUser == null) {
+      _showMessage('Silakan masuk ke akun untuk memilih alamat pengiriman.');
+      final loggedIn = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+      if (loggedIn == true && mounted) {
+        await _loadInitialAddress();
+      }
+      return;
+    }
+
     final result = await Navigator.of(context).push<AddressModel>(
       MaterialPageRoute(
-        builder: (context) => AddressListScreen(selectedAddress: _selectedAddress),
+        builder: (context) =>
+            AddressListScreen(selectedAddress: _selectedAddress),
       ),
     );
     if (result != null && mounted) {
@@ -69,6 +95,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _handlePlaceOrder() async {
     if (_isCreatingOrder) return;
+
+    final user = _authService.currentUser;
+    if (user == null) {
+      _showMessage('Silakan masuk ke akun untuk melanjutkan pembayaran.');
+      final loggedIn = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+      if (loggedIn == true && mounted) {
+        await _loadInitialAddress();
+      }
+      return;
+    }
 
     if (_selectedAddress == null) {
       _showMessage('Silakan pilih alamat pengiriman terlebih dahulu.');
@@ -83,9 +121,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => _isCreatingOrder = true);
 
     try {
-      final user = _authService.currentUser;
       final order = await _checkoutService.createOrder(
-        userId: user?.id ?? 'guest_user',
+        userId: user.id,
         address: _selectedAddress!,
         items: _cartService.items,
         shippingCost: _shippingCost,
@@ -94,81 +131,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       if (!mounted) return;
 
-      // Tampilkan dialog sukses pemesanan
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: AppTheme.softGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.check_circle, color: AppTheme.forest, size: 40),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Pesanan Berhasil Dibuat!',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'ID Pesanan: ${order.id}\nTotal: ${order.formattedTotal}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppTheme.mutedText),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.paleGreen,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      _selectedPaymentMethod,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      order.paymentReference ?? 'VA-8829-123456',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: AppTheme.forest,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      // Arahkan langsung ke PaymentScreen (Midtrans Sandbox via Edge Function)
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => PaymentScreen(
+            orderId: order.id,
+            paymentMethod: _selectedPaymentMethod,
+            displayAmount: order.total,
+            title: 'Pembayaran Pesanan',
           ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.forest,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (context) => const OrdersScreen()),
-                );
-              },
-              child: const Text('Lihat Pesanan Saya'),
-            ),
-          ],
         ),
+      );
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const OrdersScreen()),
       );
     } catch (e) {
       if (!mounted) return;
@@ -199,7 +176,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppTheme.forest),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: AppTheme.forest,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -226,11 +207,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           children: [
                             const Row(
                               children: [
-                                Icon(Icons.location_on, color: AppTheme.forest, size: 20),
+                                Icon(
+                                  Icons.location_on,
+                                  color: AppTheme.forest,
+                                  size: 20,
+                                ),
                                 SizedBox(width: 8),
                                 Text(
                                   'Alamat Pengiriman',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
                                 ),
                               ],
                             ),
@@ -238,7 +226,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               onPressed: _changeAddress,
                               child: const Text(
                                 'Ubah',
-                                style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w700),
+                                style: TextStyle(
+                                  color: AppTheme.forest,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -247,12 +238,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         if (_selectedAddress != null) ...[
                           Text(
                             '${_selectedAddress!.recipientName} (${_selectedAddress!.phone})',
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             _selectedAddress!.fullAddressText,
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF444444), height: 1.3),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF444444),
+                              height: 1.3,
+                            ),
                           ),
                         ] else
                           OutlinedButton.icon(
@@ -278,7 +276,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: [
                         const Text(
                           'Ringkasan Produk',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         ...items.map((item) {
@@ -293,31 +294,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     height: 44,
                                     color: AppTheme.paleGreen,
                                     child: item.product.imageUrl.isNotEmpty
-                                        ? Image.network(item.product.imageUrl, fit: BoxFit.cover)
-                                        : const Icon(Icons.eco, color: AppTheme.forest, size: 22),
+                                        ? Image.network(
+                                            item.product.imageUrl,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : const Icon(
+                                            Icons.eco,
+                                            color: AppTheme.forest,
+                                            size: 22,
+                                          ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         item.product.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                       Text(
                                         '${item.quantity} x ${item.product.formattedPrice}',
-                                        style: const TextStyle(fontSize: 12, color: AppTheme.mutedText),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppTheme.mutedText,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Text(
                                   item.formattedSubtotal,
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ],
                             ),
@@ -341,7 +359,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: [
                         const Text(
                           'Metode Pembayaran',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _buildPaymentOption(
@@ -373,22 +394,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: [
                         const Text(
                           'Rincian Biaya',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Subtotal Produk', style: TextStyle(color: AppTheme.mutedText)),
-                            Text(_cartService.formattedTotalAmount, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            const Text(
+                              'Subtotal Produk',
+                              style: TextStyle(color: AppTheme.mutedText),
+                            ),
+                            Text(
+                              _cartService.formattedTotalAmount,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
                         const Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Ongkos Kirim (Standar)', style: TextStyle(color: AppTheme.mutedText)),
-                            Text('Rp 15.000', style: TextStyle(fontWeight: FontWeight.w600)),
+                            Text(
+                              'Ongkos Kirim (Standar)',
+                              style: TextStyle(color: AppTheme.mutedText),
+                            ),
+                            Text(
+                              'Rp 15.000',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ],
                         ),
                         const Divider(height: 20),
@@ -397,7 +435,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           children: [
                             const Text(
                               'Total Tagihan',
-                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
                             Text(
                               'Rp ${_formatRupiah(total)}',
@@ -435,18 +476,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               backgroundColor: AppTheme.forest,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               elevation: 0,
             ),
             child: _isCreatingOrder
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
                   )
                 : Text(
                     'Bayar Sekarang (Rp ${_formatRupiah(total)})',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
           ),
         ),
@@ -471,7 +520,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         child: Row(
           children: [
-            Icon(icon, color: isSelected ? AppTheme.forest : AppTheme.mutedText, size: 22),
+            Icon(
+              icon,
+              color: isSelected ? AppTheme.forest : AppTheme.mutedText,
+              size: 22,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

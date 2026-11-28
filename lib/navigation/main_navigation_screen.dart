@@ -7,10 +7,7 @@ import '../features/profile/screens/profile_screen.dart';
 import 'widgets/main_bottom_nav.dart';
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const MainNavigationScreen({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
@@ -20,17 +17,26 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   late int _currentIndex;
+  late final ValueNotifier<int> _tabActivationNotifier;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _tabActivationNotifier = ValueNotifier<int>(widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _tabActivationNotifier.dispose();
+    super.dispose();
   }
 
   void _onTabSelected(int index) {
     if (_currentIndex != index) {
       setState(() => _currentIndex = index);
     }
+    _tabActivationNotifier.value = index;
   }
 
   @override
@@ -43,13 +49,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             onStartDiagnosis: () => _onTabSelected(1),
             onOpenMarketplace: () => _onTabSelected(2),
             onOpenProfile: () => _onTabSelected(3),
+            tabActivationListenable: _tabActivationNotifier,
           ),
-          const DiagnosisScreen(),
+          DiagnosisScreen(
+            onOpenProfile: () => _onTabSelected(3),
+            tabActivationListenable: _tabActivationNotifier,
+          ),
           MarketplaceScreen(
             onNavigateToDiagnosis: () => _onTabSelected(1),
             onOpenProfile: () => _onTabSelected(3),
+            tabActivationListenable: _tabActivationNotifier,
           ),
-          const ProfileScreen(),
+          ProfileScreen(tabActivationListenable: _tabActivationNotifier),
         ],
       ),
       bottomNavigationBar: MainBottomNav(

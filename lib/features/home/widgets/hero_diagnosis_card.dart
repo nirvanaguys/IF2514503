@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class HeroDiagnosisCard extends StatelessWidget {
-  const HeroDiagnosisCard({
-    super.key,
-    required this.onDiagnosisTap,
-  });
+  const HeroDiagnosisCard({super.key, required this.onDiagnosisTap});
 
   final VoidCallback onDiagnosisTap;
 
@@ -55,7 +53,10 @@ class HeroDiagnosisCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(20),
@@ -109,7 +110,10 @@ class HeroDiagnosisCard extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.forest,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 11,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

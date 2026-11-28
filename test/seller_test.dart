@@ -59,22 +59,24 @@ void main() {
       expect(product.price, 15000);
       expect(product.stock, 50);
 
-      final sellerProducts = await sellerService.fetchSellerProducts('user-test-123');
+      final sellerProducts = await sellerService.fetchSellerProducts(
+        'user-test-123',
+      );
       expect(sellerProducts.any((p) => p.name == 'Bibit Tomat Unggul'), isTrue);
     });
   });
 
   group('Seller UI screen widget tests', () {
     testWidgets('RegisterSellerScreen renders correctly', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: RegisterSellerScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: RegisterSellerScreen()));
       expect(find.text('Daftar Sebagai Penjual'), findsOneWidget);
       expect(find.text('Nama Toko Pertanian'), findsOneWidget);
       expect(find.text('Aktifkan Toko Sekarang'), findsOneWidget);
     });
 
-    testWidgets('SellerDashboardScreen renders store info and action', (tester) async {
+    testWidgets('SellerDashboardScreen renders store info and action', (
+      tester,
+    ) async {
       const profile = SellerProfileModel(
         id: 's-1',
         userId: 'u-1',
@@ -105,4 +107,3 @@ void main() {
     });
   });
 }
-

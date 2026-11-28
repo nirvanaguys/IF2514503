@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
-import '../data/home_demo_data.dart';
+import '../../marketplace/models/product_model.dart';
 
 class RecommendedProductsCarousel extends StatelessWidget {
   const RecommendedProductsCarousel({
@@ -8,11 +9,17 @@ class RecommendedProductsCarousel extends StatelessWidget {
     required this.products,
     required this.onSeeAllTap,
     required this.onProductTap,
+    this.isLoading = false,
+    this.errorMessage,
+    this.onRetry,
   });
 
-  final List<RecommendedProduct> products;
+  final List<ProductModel> products;
   final VoidCallback onSeeAllTap;
-  final ValueChanged<RecommendedProduct> onProductTap;
+  final ValueChanged<ProductModel> onProductTap;
+  final bool isLoading;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -77,34 +84,102 @@ class RecommendedProductsCarousel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 250,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            itemCount: products.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              final product = products[index];
-              return _ProductItemCard(
-                product: product,
-                onTap: () => onProductTap(product),
-              );
-            },
+        if (isLoading)
+          const SizedBox(
+            height: 160,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (errorMessage != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8EEE9)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  errorMessage!,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppTheme.mutedText,
+                  ),
+                ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Muat Ulang'),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else if (products.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8EEE9)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppTheme.softGreen,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_outlined,
+                    color: AppTheme.forest,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Belum ada produk rekomendasi di katalog. Jelajahi Marketplace untuk melihat semua produk.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppTheme.mutedText,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 250,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: products.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final product = products[index];
+                return _ProductItemCard(
+                  product: product,
+                  onTap: () => onProductTap(product),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
 class _ProductItemCard extends StatelessWidget {
-  const _ProductItemCard({
-    required this.product,
-    required this.onTap,
-  });
+  const _ProductItemCard({required this.product, required this.onTap});
 
-  final RecommendedProduct product;
+  final ProductModel product;
   final VoidCallback onTap;
 
   @override
@@ -134,7 +209,6 @@ class _ProductItemCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Product Image container
               Stack(
                 children: [
                   ClipRRect(
@@ -143,35 +217,49 @@ class _ProductItemCard extends StatelessWidget {
                       height: 110,
                       width: double.infinity,
                       color: AppTheme.softGreen,
-                      child: Image.network(
-                        product.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.shopping_bag_outlined, color: AppTheme.forest, size: 36),
+                      child: product.imageUrl.isNotEmpty
+                          ? Image.network(
+                              product.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(
+                                  Icons.shopping_bag_outlined,
+                                  color: AppTheme.forest,
+                                  size: 36,
+                                ),
+                              ),
+                            )
+                          : const Center(
+                              child: Icon(
+                                Icons.shopping_bag_outlined,
+                                color: AppTheme.forest,
+                                size: 36,
+                              ),
+                            ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softGreen,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        product.badgeText,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppTheme.forest,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 10,
                         ),
                       ),
                     ),
                   ),
-                  if (product.isAvailable)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppTheme.softGreen,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'Tersedia',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: AppTheme.forest,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -202,13 +290,17 @@ class _ProductItemCard extends StatelessWidget {
                   const Icon(Icons.star, size: 14, color: Color(0xFF9A6700)),
                   const SizedBox(width: 3),
                   Text(
-                    product.rating.toString(),
-                    style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                    product.rating.toStringAsFixed(1),
+                    style: textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(width: 3),
                   Text(
                     '(${product.reviewCount})',
-                    style: textTheme.labelSmall?.copyWith(color: AppTheme.mutedText),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppTheme.mutedText,
+                    ),
                   ),
                 ],
               ),

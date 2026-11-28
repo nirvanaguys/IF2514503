@@ -69,8 +69,7 @@ class HomeDemoData {
       price: 35000,
       rating: 4.9,
       reviewCount: 128,
-      imageUrl:
-          'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=400&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=400&q=80',
     ),
     RecommendedProduct(
       id: 'prod-2',
@@ -79,8 +78,7 @@ class HomeDemoData {
       price: 28000,
       rating: 4.8,
       reviewCount: 94,
-      imageUrl:
-          'https://images.unsplash.com/photo-1585336261026-c73c24b6f1ea?auto=format&fit=crop&w=400&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1585336261026-c73c24b6f1ea?auto=format&fit=crop&w=400&q=80',
     ),
     RecommendedProduct(
       id: 'prod-3',
@@ -89,8 +87,7 @@ class HomeDemoData {
       price: 45000,
       rating: 5.0,
       reviewCount: 62,
-      imageUrl:
-          'https://images.unsplash.com/photo-1463936575829-25148e1db1b8?auto=format&fit=crop&w=400&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1463936575829-25148e1db1b8?auto=format&fit=crop&w=400&q=80',
     ),
   ];
 
@@ -99,7 +96,6 @@ class HomeDemoData {
     date: 'Senin, 25 Sep 2026',
     diseaseName: 'Bercak Daun',
     confidenceScore: 87,
-    imageUrl:
-        'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=400&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=400&q=80',
   );
 }

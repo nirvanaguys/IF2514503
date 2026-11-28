@@ -87,11 +87,7 @@ class AdminService {
     if (client == null) return [];
 
     try {
-      var query = client
-          .from('product_reports')
-          .select(
-            '*, products(name), profiles!product_reports_reporter_id_fkey(display_name)',
-          );
+      var query = client.from('product_reports').select('*, products(name)');
 
       if (statusFilter != null && statusFilter != 'Semua') {
         query = query.eq('status', statusFilter);

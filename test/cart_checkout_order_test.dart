@@ -78,69 +78,69 @@ void main() {
         postalCode: '40111',
       );
 
-      expect(address.fullAddressText, 'Jl. Merdeka No. 1, Bandung, Jawa Barat 40111');
+      expect(
+        address.fullAddressText,
+        'Jl. Merdeka No. 1, Bandung, Jawa Barat 40111',
+      );
     });
   });
 
   group('CheckoutService and OrderModel tests', () {
     final checkoutService = CheckoutService();
 
-    test('createOrder calculates amounts and creates order structure', () async {
-      const address = AddressModel(
-        id: 'addr-1',
-        userId: 'user-123',
-        recipientName: 'Wisnu',
-        phone: '0812345',
-        addressLine: 'Jl. Melati 10',
-        city: 'Jakarta',
-        province: 'DKI Jakarta',
-      );
+    test(
+      'createOrder calculates amounts and creates order structure',
+      () async {
+        const address = AddressModel(
+          id: 'addr-1',
+          userId: 'user-123',
+          recipientName: 'Wisnu',
+          phone: '0812345',
+          addressLine: 'Jl. Melati 10',
+          city: 'Jakarta',
+          province: 'DKI Jakarta',
+        );
 
-      const cartItem = CartItemModel(
-        id: 'c-1',
-        userId: 'user-123',
-        productId: 'prod-1',
-        quantity: 2,
-        product: dummyProduct1,
-      );
+        const cartItem = CartItemModel(
+          id: 'c-1',
+          userId: 'user-123',
+          productId: 'prod-1',
+          quantity: 2,
+          product: dummyProduct1,
+        );
 
-      final order = await checkoutService.createOrder(
-        userId: 'user-123',
-        address: address,
-        items: [cartItem],
-        shippingCost: 15000,
-      );
+        final order = await checkoutService.createOrder(
+          userId: 'user-123',
+          address: address,
+          items: [cartItem],
+          shippingCost: 15000,
+        );
 
-      expect(order.subtotal, 40000);
-      expect(order.shippingCost, 15000);
-      expect(order.total, 55000);
-      expect(order.formattedTotal, 'Rp 55.000');
-      expect(order.items.first.productName, 'Pupuk Kompos');
-      expect(order.statusBadgeText, 'Menunggu Pembayaran');
-    });
+        expect(order.subtotal, 40000);
+        expect(order.shippingCost, 15000);
+        expect(order.total, 55000);
+        expect(order.formattedTotal, 'Rp 55.000');
+        expect(order.items.first.productName, 'Pupuk Kompos');
+        expect(order.statusBadgeText, 'Menunggu Pembayaran');
+      },
+    );
   });
 
   group('Cart, Checkout, and Orders UI screen tests', () {
     testWidgets('CartScreen renders correctly', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: CartScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: CartScreen()));
       expect(find.text('Keranjang Belanja'), findsOneWidget);
     });
 
     testWidgets('CheckoutScreen renders correctly', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: CheckoutScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: CheckoutScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Checkout Pesanan'), findsOneWidget);
       expect(find.text('Metode Pembayaran'), findsOneWidget);
     });
 
     testWidgets('OrdersScreen renders correctly', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: OrdersScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: OrdersScreen()));
       expect(find.text('Pesanan Saya'), findsOneWidget);
       expect(find.text('Menunggu Bayar'), findsOneWidget);
     });

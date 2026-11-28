@@ -34,20 +34,23 @@ class CartItemModel {
     return buffer.toString();
   }
 
-  factory CartItemModel.fromJson(Map<String, dynamic> json, {ProductModel? productFallback}) {
+  factory CartItemModel.fromJson(
+    Map<String, dynamic> json, {
+    ProductModel? productFallback,
+  }) {
     final productData = json['products'] != null
         ? ProductModel.fromJson(json['products'] as Map<String, dynamic>)
         : (productFallback ??
-            ProductModel(
-              id: json['product_id'] as String,
-              name: 'Produk Tanaman',
-              storeName: 'Toko DaunKu',
-              category: 'Semua',
-              price: json['price'] as int? ?? 0,
-              rating: 5.0,
-              reviewCount: 0,
-              imageUrl: '',
-            ));
+              ProductModel(
+                id: json['product_id'] as String,
+                name: 'Produk Tanaman',
+                storeName: 'Toko DaunKu',
+                category: 'Semua',
+                price: json['price'] as int? ?? 0,
+                rating: 5.0,
+                reviewCount: 0,
+                imageUrl: '',
+              ));
 
     return CartItemModel(
       id: json['id'] as String,
@@ -55,8 +58,12 @@ class CartItemModel {
       productId: json['product_id'] as String,
       quantity: json['quantity'] as int? ?? 1,
       product: productData,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'] as String) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'] as String) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String)
+          : null,
     );
   }
 
@@ -70,10 +77,7 @@ class CartItemModel {
     };
   }
 
-  CartItemModel copyWith({
-    int? quantity,
-    ProductModel? product,
-  }) {
+  CartItemModel copyWith({int? quantity, ProductModel? product}) {
     return CartItemModel(
       id: id,
       userId: userId,
@@ -85,4 +89,3 @@ class CartItemModel {
     );
   }
 }
-

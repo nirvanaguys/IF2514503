@@ -50,6 +50,11 @@ class DiagnosisResult {
 /// Saat ini menggunakan placeholder — hasil diagnosis akan menjelaskan
 /// bahwa AI belum terintegrasi.
 class DiagnosisService {
+  /// Notifier global agar Beranda & Profil langsung sinkron setelah diagnosis baru.
+  static final ValueNotifier<int> diagnosisUpdatedNotifier = ValueNotifier<int>(
+    0,
+  );
+
   final supa.SupabaseClient? _client;
   final SubscriptionService _subscriptionService = SubscriptionService();
 
@@ -141,9 +146,12 @@ class DiagnosisService {
           .select()
           .single();
 
-      return DiagnosisResult.fromJson(response);
+      final result = DiagnosisResult.fromJson(response);
+      diagnosisUpdatedNotifier.value++;
+      return result;
     } catch (e) {
       debugPrint('Notice save diagnosis: $e');
+      diagnosisUpdatedNotifier.value++;
       // Kembalikan hasil meskipun gagal simpan
       return DiagnosisResult(
         id: 'local_${DateTime.now().millisecondsSinceEpoch}',

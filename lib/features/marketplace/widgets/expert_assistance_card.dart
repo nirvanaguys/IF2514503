@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class ExpertAssistanceCard extends StatelessWidget {
-  const ExpertAssistanceCard({
-    super.key,
-    required this.onDiagnoseTap,
-  });
+  const ExpertAssistanceCard({super.key, required this.onDiagnoseTap});
 
   final VoidCallback onDiagnoseTap;
 
@@ -29,11 +27,7 @@ class ExpertAssistanceCard extends StatelessWidget {
               color: AppTheme.forest,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.psychology,
-              color: Colors.white,
-              size: 24,
-            ),
+            child: const Icon(Icons.psychology, color: Colors.white, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(

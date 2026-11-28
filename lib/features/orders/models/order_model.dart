@@ -97,6 +97,12 @@ class OrderModel {
         return 'Selesai';
       case 'cancelled':
         return 'Dibatalkan';
+      case 'payment_failed':
+        return 'Pembayaran Gagal';
+      case 'expired':
+        return 'Kedaluwarsa';
+      case 'refunded':
+        return 'Dana Dikembalikan';
       default:
         return status;
     }
@@ -154,4 +160,3 @@ String _formatRupiah(int amount) {
   }
   return buffer.toString();
 }
-

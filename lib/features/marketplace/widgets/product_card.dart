@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../data/marketplace_demo_data.dart';
 
@@ -47,7 +48,9 @@ class ProductCard extends StatelessWidget {
               Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
                     child: AspectRatio(
                       aspectRatio: 1.05,
                       child: Container(
@@ -56,7 +59,11 @@ class ProductCard extends StatelessWidget {
                           product.imageUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => const Center(
-                            child: Icon(Icons.shopping_bag_outlined, color: AppTheme.forest, size: 36),
+                            child: Icon(
+                              Icons.shopping_bag_outlined,
+                              color: AppTheme.forest,
+                              size: 36,
+                            ),
                           ),
                         ),
                       ),
@@ -66,7 +73,10 @@ class ProductCard extends StatelessWidget {
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: product.isLimitedStock
                             ? const Color(0xFFFFDDB6)
@@ -100,7 +110,9 @@ class ProductCard extends StatelessWidget {
                         child: Icon(
                           isWishlisted ? Icons.favorite : Icons.favorite_border,
                           size: 18,
-                          color: isWishlisted ? const Color(0xFFC62828) : AppTheme.mutedText,
+                          color: isWishlisted
+                              ? const Color(0xFFC62828)
+                              : AppTheme.mutedText,
                         ),
                       ),
                     ),
@@ -109,7 +121,10 @@ class ProductCard extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -158,16 +173,24 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.star, size: 14, color: Color(0xFF9A6700)),
+                              const Icon(
+                                Icons.star,
+                                size: 14,
+                                color: Color(0xFF9A6700),
+                              ),
                               const SizedBox(width: 3),
                               Text(
                                 product.rating.toString(),
-                                style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                                style: textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(width: 3),
                               Text(
                                 '(${product.reviewCount})',
-                                style: textTheme.labelSmall?.copyWith(color: AppTheme.mutedText),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: AppTheme.mutedText,
+                                ),
                               ),
                             ],
                           ),
@@ -195,7 +218,10 @@ class ProductCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              icon: const Icon(Icons.add_shopping_cart, size: 16),
+                              icon: const Icon(
+                                Icons.add_shopping_cart,
+                                size: 16,
+                              ),
                               label: const Text(
                                 '+ Keranjang',
                                 style: TextStyle(

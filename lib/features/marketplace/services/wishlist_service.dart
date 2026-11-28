@@ -6,7 +6,7 @@ class WishlistService {
   static final Set<String> _localWishlistCache = {};
 
   WishlistService({supa.SupabaseClient? client})
-      : _client = client ?? _resolveClient();
+    : _client = client ?? _resolveClient();
 
   static supa.SupabaseClient? _resolveClient() {
     try {
@@ -83,4 +83,3 @@ class WishlistService {
     }
   }
 }
-

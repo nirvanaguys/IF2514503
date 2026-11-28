@@ -45,7 +45,9 @@ void main() {
     final service = MarketplaceService();
 
     test('fetchProducts returns filtered products by category', () async {
-      final products = await service.fetchProducts(selectedCategory: 'Pupuk Organik');
+      final products = await service.fetchProducts(
+        selectedCategory: 'Pupuk Organik',
+      );
       expect(products, isNotEmpty);
       for (final p in products) {
         expect(p.category, 'Pupuk Organik');
@@ -81,11 +83,11 @@ void main() {
       imageUrl: '',
     );
 
-    testWidgets('renders all product details and + Keranjang button', (tester) async {
+    testWidgets('renders all product details and + Keranjang button', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: ProductDetailScreen(product: testProduct),
-        ),
+        const MaterialApp(home: ProductDetailScreen(product: testProduct)),
       );
 
       expect(find.text('Detail Produk'), findsOneWidget);
@@ -98,4 +100,3 @@ void main() {
     });
   });
 }
-

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class ProfileUserCard extends StatelessWidget {
@@ -8,17 +9,22 @@ class ProfileUserCard extends StatelessWidget {
     required this.email,
     required this.planBadge,
     required this.onEditTap,
+    this.avatarUrl,
+    this.isLoggedIn = true,
   });
 
   final String userName;
   final String email;
   final String planBadge;
   final VoidCallback onEditTap;
+  final String? avatarUrl;
+  final bool isLoggedIn;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -36,35 +42,35 @@ class ProfileUserCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Avatar with verified badge
+          // Avatar with optional verified badge
           Stack(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 32,
                 backgroundColor: AppTheme.softGreen,
-                child: Icon(
-                  Icons.person,
-                  size: 38,
-                  color: AppTheme.forest,
-                ),
+                backgroundImage: hasAvatar ? NetworkImage(avatarUrl!) : null,
+                child: !hasAvatar
+                    ? const Icon(Icons.person, size: 38, color: AppTheme.forest)
+                    : null,
               ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF2E7D32),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    color: Colors.white,
-                    size: 13,
+              if (isLoggedIn)
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF2E7D32),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check,
+                      color: Colors.white,
+                      size: 13,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(width: 14),
@@ -87,23 +93,24 @@ class ProfileUserCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    InkWell(
-                      onTap: onEditTap,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerLow,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.edit,
-                          size: 16,
-                          color: AppTheme.forest,
+                    if (isLoggedIn)
+                      InkWell(
+                        onTap: onEditTap,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerLow,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.edit,
+                            size: 16,
+                            color: AppTheme.forest,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -117,7 +124,10 @@ class ProfileUserCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(12),
@@ -125,11 +135,7 @@ class ProfileUserCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.eco,
-                        size: 13,
-                        color: AppTheme.forest,
-                      ),
+                      const Icon(Icons.eco, size: 13, color: AppTheme.forest),
                       const SizedBox(width: 4),
                       Text(
                         planBadge,

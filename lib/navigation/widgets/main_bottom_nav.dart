@@ -63,8 +63,9 @@ class MainBottomNav extends StatelessWidget {
                       Text(
                         item.$2,
                         style: textTheme.labelSmall?.copyWith(
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: isSelected
                               ? colorScheme.primary
                               : colorScheme.onSurfaceVariant,

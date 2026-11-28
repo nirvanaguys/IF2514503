@@ -17,17 +17,28 @@ class UserProfile {
     this.updatedAt,
   });
 
-  factory UserProfile.fromJson(Map<String, dynamic> json, {String fallbackEmail = ''}) {
+  factory UserProfile.fromJson(
+    Map<String, dynamic> json, {
+    String fallbackEmail = '',
+  }) {
     return UserProfile(
       id: json['id'] as String,
       displayName: (json['display_name'] as String?)?.isNotEmpty == true
           ? json['display_name'] as String
-          : (fallbackEmail.isNotEmpty ? fallbackEmail.split('@').first : 'Pengguna DaunKu'),
-      email: fallbackEmail.isNotEmpty ? fallbackEmail : (json['email'] as String? ?? ''),
+          : (fallbackEmail.isNotEmpty
+                ? fallbackEmail.split('@').first
+                : 'Pengguna DaunKu'),
+      email: fallbackEmail.isNotEmpty
+          ? fallbackEmail
+          : (json['email'] as String? ?? ''),
       avatarPath: json['avatar_path'] as String?,
       phone: json['phone'] as String?,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'] as String) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'] as String) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String)
+          : null,
     );
   }
 
@@ -58,4 +69,3 @@ class UserProfile {
     );
   }
 }
-

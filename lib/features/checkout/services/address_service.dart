@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+
+import '../../../core/errors/app_exception.dart';
 import '../models/address_model.dart';
 
 class AddressService {
@@ -7,7 +9,7 @@ class AddressService {
   static final List<AddressModel> _localAddresses = [];
 
   AddressService({supa.SupabaseClient? client})
-      : _client = client ?? _resolveClient();
+    : _client = client ?? _resolveClient();
 
   static supa.SupabaseClient? _resolveClient() {
     try {
@@ -17,10 +19,16 @@ class AddressService {
     }
   }
 
-  /// Mengambil daftar alamat pengiriman pengguna.
+  /// Mengambil daftar alamat pengiriman pengguna yang login.
+  /// Mengembalikan list kosong bila belum login atau belum ada alamat tersimpan.
   Future<List<AddressModel>> fetchAddresses(String userId) async {
+    if (userId.isEmpty) {
+      _localAddresses.clear();
+      return [];
+    }
+
     final client = _client;
-    if (client != null && userId.isNotEmpty) {
+    if (client != null) {
       try {
         final response = await client
             .from('addresses')
@@ -40,34 +48,23 @@ class AddressService {
         return list;
       } catch (e) {
         debugPrint('Notice fetchAddresses Supabase: $e');
+        return [];
       }
     }
 
-    // Fallback alamat lokal contoh jika belum ada alamat
-    if (_localAddresses.isEmpty) {
-      _localAddresses.add(
-        AddressModel(
-          id: 'addr_default_1',
-          userId: userId,
-          recipientName: 'Wisnu Wardhana',
-          phone: '081234567890',
-          addressLine: 'Jl. Melati Hijau No. 12, RT 03/RW 04',
-          city: 'Jakarta Selatan',
-          province: 'DKI Jakarta',
-          postalCode: '12410',
-          isDefault: true,
-        ),
-      );
-    }
-
-    return List.unmodifiable(_localAddresses);
+    return List.unmodifiable(_localAddresses.where((a) => a.userId == userId));
   }
 
   /// Menambah atau mengedit alamat pengiriman.
   Future<AddressModel> saveAddress(AddressModel address) async {
+    if (address.userId.isEmpty) {
+      throw const ValidationException(
+        'Silakan masuk akun terlebih dahulu untuk menyimpan alamat.',
+      );
+    }
+
     final client = _client;
 
-    // Jika dijadikan default, reset alamat lainnya
     if (address.isDefault) {
       for (int i = 0; i < _localAddresses.length; i++) {
         _localAddresses[i] = _localAddresses[i].copyWith(isDefault: false);
@@ -81,7 +78,7 @@ class AddressService {
       _localAddresses.add(address);
     }
 
-    if (client != null && address.userId.isNotEmpty) {
+    if (client != null) {
       try {
         if (address.isDefault) {
           await client
@@ -95,10 +92,17 @@ class AddressService {
           data.remove('id'); // Biarkan Supabase meng-generate UUID
         }
 
-        final response = await client.from('addresses').upsert(data).select().single();
+        final response = await client
+            .from('addresses')
+            .upsert(data)
+            .select()
+            .single();
         return AddressModel.fromJson(response);
       } catch (e) {
         debugPrint('Notice saveAddress Supabase: $e');
+        throw const DatabaseException(
+          'Gagal menyimpan alamat ke database. Silakan coba lagi.',
+        );
       }
     }
 
@@ -123,4 +127,3 @@ class AddressService {
     }
   }
 }
-

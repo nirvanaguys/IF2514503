@@ -5,18 +5,16 @@ class AppException implements Exception {
   final String? code;
   final dynamic originalError;
 
-  const AppException(
-    this.message, {
-    this.code,
-    this.originalError,
-  });
+  const AppException(this.message, {this.code, this.originalError});
 
   @override
   String toString() => message;
 }
 
 class NetworkException extends AppException {
-  const NetworkException([super.message = 'Koneksi internet bermasalah. Periksa jaringan Anda.']);
+  const NetworkException([
+    super.message = 'Koneksi internet bermasalah. Periksa jaringan Anda.',
+  ]);
 }
 
 class AuthException extends AppException {
@@ -24,7 +22,9 @@ class AuthException extends AppException {
 }
 
 class DatabaseException extends AppException {
-  const DatabaseException([super.message = 'Terjadi kesalahan saat memproses data. Silakan coba lagi.']);
+  const DatabaseException([
+    super.message = 'Terjadi kesalahan saat memproses data. Silakan coba lagi.',
+  ]);
 }
 
 class ValidationException extends AppException {

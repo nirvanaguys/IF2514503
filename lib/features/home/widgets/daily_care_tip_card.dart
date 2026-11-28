@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class DailyCareTipCard extends StatelessWidget {
   const DailyCareTipCard({
     super.key,
     required this.tipText,
+    this.tipTitle = 'Tips Perawatan Hari Ini',
+    this.isLoading = false,
   });
 
   final String tipText;
+  final String tipTitle;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -49,20 +54,26 @@ class DailyCareTipCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tips Perawatan Hari Ini',
+                  tipTitle,
                   style: textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppTheme.forest,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  tipText,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.4,
+                if (isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: LinearProgressIndicator(minHeight: 4),
+                  )
+                else
+                  Text(
+                    tipText,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

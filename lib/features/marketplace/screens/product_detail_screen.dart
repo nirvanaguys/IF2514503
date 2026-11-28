@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/services/auth_service.dart';
 import '../../admin/models/admin_models.dart';
 import '../../admin/services/admin_service.dart';
+import '../../cart/services/cart_service.dart';
 import '../models/product_model.dart';
 import '../services/wishlist_service.dart';
 import '../widgets/product_reviews_section.dart';
@@ -68,13 +69,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  void _handleAddToCart() {
+  Future<void> _handleAddToCart() async {
     if (widget.product.stock <= 0) {
       _showMessage('Maaf, stok produk ini sedang habis.');
       return;
     }
 
-    widget.onAddToCart?.call(widget.product);
+    if (widget.onAddToCart != null) {
+      widget.onAddToCart!.call(widget.product);
+    } else {
+      await CartService().addToCart(
+        _authService.currentUser?.id,
+        widget.product,
+        quantity: _quantity,
+      );
+    }
+    if (!mounted) return;
     _showMessage(
       '${quantityText.isNotEmpty ? "$quantityText " : ""}"${widget.product.name}" berhasil ditambahkan ke keranjang!',
     );
@@ -108,19 +118,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
                   ),
                   const SizedBox(height: 10),
-                  ...ReportReasons.all.map((reason) {
-                    return RadioListTile<String>(
-                      title: Text(reason, style: const TextStyle(fontSize: 13)),
-                      value: reason,
-                      groupValue: selectedReason,
-                      activeColor: AppTheme.forest,
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      onChanged: (val) {
-                        setDialogState(() => selectedReason = val);
-                      },
-                    );
-                  }),
+                  RadioGroup<String>(
+                    groupValue: selectedReason,
+                    onChanged: (val) {
+                      setDialogState(() => selectedReason = val);
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: ReportReasons.all.map((reason) {
+                        return RadioListTile<String>(
+                          title: Text(
+                            reason,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          value: reason,
+                          activeColor: AppTheme.forest,
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                        );
+                      }).toList(),
+                    ),
+                  ),
                 ],
               ),
               actions: [

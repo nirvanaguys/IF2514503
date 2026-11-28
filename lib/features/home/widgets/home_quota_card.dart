@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class HomeQuotaCard extends StatelessWidget {
@@ -17,7 +18,9 @@ class HomeQuotaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final progress = totalQuota > 0 ? (usedQuota / totalQuota).clamp(0.0, 1.0) : 0.0;
+    final progress = totalQuota > 0
+        ? (usedQuota / totalQuota).clamp(0.0, 1.0)
+        : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -67,7 +70,9 @@ class HomeQuotaCard extends StatelessWidget {
                     value: progress,
                     minHeight: 7,
                     backgroundColor: const Color(0xFFE0F2E4),
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.forest),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppTheme.forest,
+                    ),
                   ),
                 ),
               ],

@@ -39,8 +39,12 @@ class AddressModel {
       province: json['province'] as String? ?? '',
       postalCode: json['postal_code'] as String?,
       isDefault: json['is_default'] as bool? ?? false,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'] as String) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'] as String) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String)
+          : null,
     );
   }
 
@@ -83,4 +87,3 @@ class AddressModel {
     );
   }
 }
-

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class MarketplaceCategoryChips extends StatelessWidget {
@@ -30,11 +31,16 @@ class MarketplaceCategoryChips extends StatelessWidget {
                 onTap: () => onCategorySelected(category),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isSelected ? Colors.transparent : const Color(0xFFE8EEE9),
+                      color: isSelected
+                          ? Colors.transparent
+                          : const Color(0xFFE8EEE9),
                     ),
                     boxShadow: isSelected
                         ? null
@@ -50,18 +56,16 @@ class MarketplaceCategoryChips extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (isSelected) ...[
-                        const Icon(
-                          Icons.check,
-                          size: 16,
-                          color: Colors.white,
-                        ),
+                        const Icon(Icons.check, size: 16, color: Colors.white),
                         const SizedBox(width: 5),
                       ],
                       Text(
                         category,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: isSelected ? Colors.white : AppTheme.mutedText,
                         ),
                       ),

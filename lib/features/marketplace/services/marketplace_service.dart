@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+
 import '../data/marketplace_demo_data.dart';
 
 class MarketplaceService {
   final supa.SupabaseClient? _client;
 
   MarketplaceService({supa.SupabaseClient? client})
-      : _client = client ?? _resolveClient();
+    : _client = client ?? _resolveClient();
 
   static supa.SupabaseClient? _resolveClient() {
     try {
@@ -47,6 +48,49 @@ class MarketplaceService {
     return MarketplaceDemoData.categories;
   }
 
+  /// Melengkapi nama toko dari `seller_profiles` tanpa mengandalkan FK join PostgREST.
+  static Future<List<Map<String, dynamic>>> enrichStoreNames(
+    supa.SupabaseClient client,
+    List<Map<String, dynamic>> rawProducts,
+  ) async {
+    final sellerIds = rawProducts
+        .map((p) => p['seller_id'] as String?)
+        .where((id) => id != null && id.isNotEmpty)
+        .cast<String>()
+        .toSet()
+        .toList();
+
+    if (sellerIds.isEmpty) return rawProducts;
+
+    try {
+      final sellers = await client
+          .from('seller_profiles')
+          .select('user_id, store_name')
+          .inFilter('user_id', sellerIds);
+
+      final storeMap = <String, String>{};
+      for (final s in (sellers as List<dynamic>)) {
+        final uid = s['user_id'] as String?;
+        final name = s['store_name'] as String?;
+        if (uid != null && name != null && name.isNotEmpty) {
+          storeMap[uid] = name;
+        }
+      }
+
+      return rawProducts.map((p) {
+        final sid = p['seller_id'] as String?;
+        final storeName = sid != null ? storeMap[sid] : null;
+        if (storeName != null) {
+          return {...p, 'store_name': storeName};
+        }
+        return p;
+      }).toList();
+    } catch (e) {
+      debugPrint('Notice enrichStoreNames: $e');
+      return rawProducts;
+    }
+  }
+
   /// Mengambil katalog produk dengan filter kategori, pencarian, dan pengurutan.
   Future<List<ProductModel>> fetchProducts({
     String selectedCategory = 'Semua',
@@ -54,40 +98,31 @@ class MarketplaceService {
     String sortBy = 'Terpopuler',
   }) async {
     final client = _client;
-
     List<ProductModel> results = [];
 
     if (client != null) {
-      try {
-        var queryBuilder = client
-            .from('products')
-            .select('*, categories(name), seller_profiles(store_name)')
-            .eq('is_published', true);
+      final response = await client
+          .from('products')
+          .select('*, categories(name)')
+          .eq('is_published', true);
 
-        if (selectedCategory != 'Semua') {
-          queryBuilder = queryBuilder.eq('categories.name', selectedCategory);
-        }
+      final rawList = (response as List<dynamic>)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
 
-        final response = await queryBuilder;
-        final list = response as List<dynamic>;
-
-        if (list.isNotEmpty) {
-          results = list.map((json) => ProductModel.fromJson(json)).toList();
-        }
-      } catch (e) {
-        debugPrint('Notice fetchProducts Supabase: $e');
-      }
-    }
-
-    // Jika database masih kosong atau offline, gunakan data fallback standar
-    if (results.isEmpty) {
+      final enriched = await enrichStoreNames(client, rawList);
+      results = enriched.map((json) => ProductModel.fromJson(json)).toList();
+    } else {
+      // Fallback hanya saat mode offline / unit test tanpa Supabase
       results = List.of(MarketplaceDemoData.products);
     }
 
-    // Filter Kategori (Client-side / Fallback guarantee)
+    // Filter Kategori
     if (selectedCategory != 'Semua') {
       results = results
-          .where((p) => p.category.toLowerCase() == selectedCategory.toLowerCase())
+          .where(
+            (p) => p.category.toLowerCase() == selectedCategory.toLowerCase(),
+          )
           .toList();
     }
 
@@ -129,19 +164,23 @@ class MarketplaceService {
       try {
         final response = await client
             .from('products')
-            .select('*, categories(name), seller_profiles(store_name)')
+            .select('*, categories(name)')
             .eq('id', id)
             .maybeSingle();
 
         if (response != null) {
-          return ProductModel.fromJson(response);
+          final enriched = await enrichStoreNames(client, [
+            Map<String, dynamic>.from(response),
+          ]);
+          return ProductModel.fromJson(enriched.first);
         }
       } catch (e) {
         debugPrint('Notice fetchProductById Supabase: $e');
       }
+      return null;
     }
 
-    // Fallback
+    // Fallback offline/test
     try {
       return MarketplaceDemoData.products.firstWhere((p) => p.id == id);
     } catch (_) {

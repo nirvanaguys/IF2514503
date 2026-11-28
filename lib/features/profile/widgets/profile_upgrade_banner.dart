@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class ProfileUpgradeBanner extends StatelessWidget {
-  const ProfileUpgradeBanner({
-    super.key,
-    required this.onUpgradeTap,
-  });
+  const ProfileUpgradeBanner({super.key, required this.onUpgradeTap});
 
   final VoidCallback onUpgradeTap;
 
@@ -94,10 +92,7 @@ class ProfileUpgradeBanner extends StatelessWidget {
             ),
             child: const Text(
               'Lihat Paket',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
             ),
           ),
         ],

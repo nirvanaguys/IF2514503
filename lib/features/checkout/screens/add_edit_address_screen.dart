@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../auth/widgets/auth_text_field.dart';
 import '../models/address_model.dart';
@@ -62,7 +63,8 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
 
     try {
       final newAddress = AddressModel(
-        id: widget.addressToEdit?.id ??
+        id:
+            widget.addressToEdit?.id ??
             'addr_${DateTime.now().millisecondsSinceEpoch}',
         userId: widget.userId,
         recipientName: _nameController.text.trim(),
@@ -88,9 +90,8 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
       Navigator.of(context).pop(saved);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan alamat: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal menyimpan alamat: $e')));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -115,7 +116,11 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppTheme.forest),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: AppTheme.forest,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -132,8 +137,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   label: 'Nama Penerima',
                   hintText: 'Contoh: Wisnu Wardhana',
                   prefixIcon: Icons.person_outline,
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Nama penerima wajib diisi' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Nama penerima wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -143,8 +149,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   hintText: '08xxxxxxxxxx',
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Nomor telepon wajib diisi' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Nomor telepon wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -153,8 +160,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   label: 'Alamat Lengkap',
                   hintText: 'Jalan, nomor rumah, RT/RW, kelurahan/desa',
                   prefixIcon: Icons.home_outlined,
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Alamat lengkap wajib diisi' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Alamat lengkap wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -166,8 +174,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                         label: 'Kota / Kabupaten',
                         hintText: 'Jakarta Selatan',
                         prefixIcon: Icons.location_city_outlined,
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Kota wajib diisi' : null,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Kota wajib diisi'
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -177,8 +186,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                         label: 'Provinsi',
                         hintText: 'DKI Jakarta',
                         prefixIcon: Icons.map_outlined,
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Provinsi wajib diisi' : null,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Provinsi wajib diisi'
+                            : null,
                       ),
                     ),
                   ],
@@ -225,11 +235,17 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Text(
                           'Simpan Alamat',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                 ),
               ],

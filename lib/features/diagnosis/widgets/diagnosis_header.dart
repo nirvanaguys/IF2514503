@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../notifications/services/notification_service.dart';
 
 class DiagnosisHeader extends StatelessWidget {
   const DiagnosisHeader({
@@ -18,6 +19,7 @@ class DiagnosisHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final notificationService = NotificationService();
 
     return ClipRect(
       child: BackdropFilter(
@@ -61,10 +63,33 @@ class DiagnosisHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Notifikasi',
-                onPressed: onNotificationTap,
-                icon: const Icon(Icons.notifications_outlined),
+              ValueListenableBuilder<int>(
+                valueListenable: notificationService.unreadCountNotifier,
+                builder: (context, unreadCount, _) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Notifikasi',
+                        onPressed: onNotificationTap,
+                        icon: const Icon(Icons.notifications_outlined),
+                      ),
+                      if (unreadCount > 0)
+                        Positioned(
+                          top: 10,
+                          right: 12,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFC62828),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
               GestureDetector(
                 onTap: onProfileTap,

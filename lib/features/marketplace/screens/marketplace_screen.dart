@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '../../auth/services/auth_service.dart';
 import '../../cart/screens/cart_screen.dart';
 import '../../cart/services/cart_service.dart';
+import '../../notifications/screens/notifications_screen.dart';
+import '../../notifications/services/notification_service.dart';
 import '../data/marketplace_demo_data.dart';
 import '../services/marketplace_service.dart';
 import '../services/wishlist_service.dart';
@@ -14,10 +19,12 @@ class MarketplaceScreen extends StatefulWidget {
     super.key,
     this.onNavigateToDiagnosis,
     this.onOpenProfile,
+    this.tabActivationListenable,
   });
 
   final VoidCallback? onNavigateToDiagnosis;
   final VoidCallback? onOpenProfile;
+  final ValueNotifier<int>? tabActivationListenable;
 
   @override
   State<MarketplaceScreen> createState() => _MarketplaceScreenState();
@@ -29,6 +36,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   final WishlistService _wishlistService = WishlistService();
   final AuthService _authService = AuthService();
   final CartService _cartService = CartService();
+  final NotificationService _notificationService = NotificationService();
+
+  StreamSubscription<supa.AuthState>? _authSubscription;
 
   List<String> _categories = MarketplaceDemoData.categories;
   List<ProductModel> _products = [];
@@ -43,6 +53,28 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   void initState() {
     super.initState();
     _initData();
+    _authSubscription = _authService.authStateChanges.listen((authState) {
+      _handleAuthChanged(authState.session?.user);
+    });
+    widget.tabActivationListenable?.addListener(_onTabActivated);
+  }
+
+  void _onTabActivated() {
+    if (widget.tabActivationListenable?.value == 2) {
+      _handleAuthChanged(_authService.currentUser);
+      _loadProducts();
+    }
+  }
+
+  Future<void> _handleAuthChanged(supa.User? user) async {
+    await Future.wait([
+      _cartService.syncWithAuth(user?.id),
+      _notificationService.refreshUnreadCount(user?.id),
+      _loadWishlist(),
+    ]);
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _initData() async {
@@ -53,6 +85,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       _loadProducts(),
       _loadWishlist(),
       _cartService.fetchCart(user?.id),
+      _notificationService.refreshUnreadCount(user?.id),
     ]);
     if (mounted) {
       setState(() => _isLoading = false);
@@ -101,6 +134,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             ..addAll(ids);
         });
       }
+    } else if (_wishlistedIds.isNotEmpty && mounted) {
+      setState(() => _wishlistedIds.clear());
     }
   }
 
@@ -111,11 +146,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   }
 
   void _openCart() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const CartScreen(),
-      ),
-    ).then((_) => setState(() {}));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (context) => const CartScreen()))
+        .then((_) => setState(() {}));
   }
 
   Future<void> _addToCart(ProductModel product) async {
@@ -151,28 +184,35 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   }
 
   void _openProductDetail(ProductModel product) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ProductDetailScreen(
-          product: product,
-          initialIsWishlisted: _wishlistedIds.contains(product.id),
-          onAddToCart: _addToCart,
-          onWishlistChanged: (wishlisted) {
-            setState(() {
-              if (wishlisted) {
-                _wishlistedIds.add(product.id);
-              } else {
-                _wishlistedIds.remove(product.id);
-              }
-            });
-          },
-        ),
-      ),
-    );
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (context) => ProductDetailScreen(
+              product: product,
+              initialIsWishlisted: _wishlistedIds.contains(product.id),
+              onWishlistChanged: (wishlisted) {
+                setState(() {
+                  if (wishlisted) {
+                    _wishlistedIds.add(product.id);
+                  } else {
+                    _wishlistedIds.remove(product.id);
+                  }
+                });
+              },
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted) {
+            setState(() {});
+          }
+        });
   }
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
+    widget.tabActivationListenable?.removeListener(_onTabActivated);
     _searchController.dispose();
     super.dispose();
   }
@@ -187,7 +227,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         child: Column(
           children: [
             MarketplaceHeader(
-              onNotificationTap: () => _showMessage('Notifikasi belum tersedia.'),
+              onNotificationTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsScreen(),
+                  ),
+                );
+              },
               onProfileTap: widget.onOpenProfile,
               onCartTap: _openCart,
             ),
@@ -241,9 +287,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     if (_isLoading)
                       const SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        child: Center(child: CircularProgressIndicator()),
                       )
                     else if (_errorMessage != null)
                       SliverFillRemaining(
@@ -254,7 +298,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.error_outline, size: 48, color: Color(0xFFC62828)),
+                                const Icon(
+                                  Icons.error_outline,
+                                  size: 48,
+                                  color: Color(0xFFC62828),
+                                ),
                                 const SizedBox(height: 12),
                                 Text(
                                   _errorMessage!,
@@ -311,26 +359,25 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         sliver: SliverGrid(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.52,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final product = _products[index];
-                              return ProductCard(
-                                product: product,
-                                isWishlisted:
-                                    _wishlistedIds.contains(product.id),
-                                onTap: () => _openProductDetail(product),
-                                onAddToCart: () => _addToCart(product),
-                                onToggleWishlist: () =>
-                                    _toggleWishlist(product.id),
-                              );
-                            },
-                            childCount: _products.length,
-                          ),
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.52,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                              ),
+                          delegate: SliverChildBuilderDelegate((
+                            context,
+                            index,
+                          ) {
+                            final product = _products[index];
+                            return ProductCard(
+                              product: product,
+                              isWishlisted: _wishlistedIds.contains(product.id),
+                              onTap: () => _openProductDetail(product),
+                              onAddToCart: () => _addToCart(product),
+                              onToggleWishlist: () =>
+                                  _toggleWishlist(product.id),
+                            );
+                          }, childCount: _products.length),
                         ),
                       ),
                     SliverToBoxAdapter(

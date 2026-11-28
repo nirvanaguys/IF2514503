@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/services/auth_service.dart';
 import '../../marketplace/screens/add_review_screen.dart';
 import '../../marketplace/services/review_service.dart';
+import '../../payment/screens/payment_screen.dart';
 import '../models/order_model.dart';
 import '../services/order_service.dart';
 
@@ -505,8 +506,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 16),
             ],
 
-            // Tombol Batalkan Pesanan (hanya untuk pending_payment)
-            if (_order.status == 'pending_payment')
+            // Tombol Lanjutkan Pembayaran & Batalkan Pesanan (hanya untuk pending_payment)
+            if (_order.status == 'pending_payment') ...[
+              ElevatedButton.icon(
+                onPressed: () async {
+                  final paid = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (context) => PaymentScreen(
+                        orderId: _order.id,
+                        paymentMethod: _order.paymentProvider ?? 'bca_va',
+                        displayAmount: _order.total,
+                        title: 'Pembayaran Pesanan',
+                      ),
+                    ),
+                  );
+                  if (paid == true && mounted) {
+                    setState(() {
+                      _order = OrderModel(
+                        id: _order.id,
+                        buyerId: _order.buyerId,
+                        status: 'paid',
+                        subtotal: _order.subtotal,
+                        shippingCost: _order.shippingCost,
+                        total: _order.total,
+                        shippingAddressSnapshot: _order.shippingAddressSnapshot,
+                        paymentProvider: _order.paymentProvider,
+                        paymentReference: _order.paymentReference,
+                        createdAt: _order.createdAt,
+                        items: _order.items,
+                      );
+                    });
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.forest,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.payment, size: 20),
+                label: const Text(
+                  'Bayar / Cek Instruksi Pembayaran',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: _isCancelling ? null : _handleCancelOrder,
                 style: OutlinedButton.styleFrom(
@@ -535,6 +582,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ),

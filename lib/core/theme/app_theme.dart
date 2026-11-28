@@ -11,18 +11,19 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: pageBackground,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: forest,
-        brightness: Brightness.light,
-        primary: forest,
-        surface: Colors.white,
-      ).copyWith(
-        onSurface: const Color(0xFF101F16),
-        surfaceContainer: softGreen,
-        surfaceContainerLow: paleGreen,
-        onSurfaceVariant: mutedText,
-        error: const Color(0xFFC62828),
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: forest,
+            brightness: Brightness.light,
+            primary: forest,
+            surface: Colors.white,
+          ).copyWith(
+            onSurface: const Color(0xFF101F16),
+            surfaceContainer: softGreen,
+            surfaceContainerLow: paleGreen,
+            onSurfaceVariant: mutedText,
+            error: const Color(0xFFC62828),
+          ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,

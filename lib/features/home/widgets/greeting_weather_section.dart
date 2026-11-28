@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class GreetingWeatherSection extends StatelessWidget {
@@ -7,11 +8,28 @@ class GreetingWeatherSection extends StatelessWidget {
     required this.userName,
     required this.temperature,
     required this.weatherCondition,
+    this.isWeatherLoading = false,
+    this.isWeatherAvailable = true,
+    this.weatherCode,
   });
 
   final String userName;
   final String temperature;
   final String weatherCondition;
+  final bool isWeatherLoading;
+  final bool isWeatherAvailable;
+  final int? weatherCode;
+
+  IconData _resolveWeatherIcon() {
+    if (!isWeatherAvailable) return Icons.cloud_off_outlined;
+    final code = weatherCode;
+    if (code == null || code == 0) return Icons.wb_sunny;
+    if (code == 1 || code == 2) return Icons.wb_cloudy_outlined;
+    if (code == 3 || code == 45 || code == 48) return Icons.cloud_outlined;
+    if (code >= 51 && code <= 82) return Icons.grain;
+    if (code >= 95) return Icons.thunderstorm_outlined;
+    return Icons.wb_sunny;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +45,9 @@ class GreetingWeatherSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Halo, $userName ',
+                'Halo, $userName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colorScheme.onSurface,
@@ -51,24 +71,35 @@ class GreetingWeatherSection extends StatelessWidget {
             color: colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.wb_sunny,
-                size: 16,
-                color: AppTheme.forest,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$temperature $weatherCondition',
-                style: textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.forest,
+          child: isWeatherLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppTheme.forest,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _resolveWeatherIcon(),
+                      size: 16,
+                      color: AppTheme.forest,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isWeatherAvailable
+                          ? '$temperature $weatherCondition'
+                          : weatherCondition,
+                      style: textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.forest,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ],
     );
