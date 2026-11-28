@@ -101,7 +101,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Pembayaran diproses melalui payment gateway sandbox. Status Premium aktif setelah verifikasi server.',
+                      'Status Premium akan aktif secara otomatis setelah pembayaran berhasil dikonfirmasi.',
                       style: TextStyle(fontSize: 11, color: Color(0xFF9A6700)),
                     ),
                   ),
@@ -144,7 +144,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
     if (!mounted) return;
     if (paid == true) {
-      _showMessage('Pembayaran terverifikasi! Paket ${plan.name} kini aktif.');
+      _showMessage('Pembayaran berhasil! Paket ${plan.name} kini aktif.');
     }
     _loadData();
   }

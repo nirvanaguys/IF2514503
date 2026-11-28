@@ -99,14 +99,12 @@ class PaymentService {
       }
       if (e.status == 404) {
         throw const AppException(
-          'Edge Function "create-payment" belum di-deploy ke Supabase. '
-          'Deploy fungsi pada folder supabase/functions/ dan atur secret MIDTRANS_SERVER_KEY.',
-          code: 'EDGE_FUNCTION_NOT_DEPLOYED',
+          'Layanan pembayaran sedang tidak tersedia. Silakan coba beberapa saat lagi.',
+          code: 'PAYMENT_SERVICE_UNAVAILABLE',
         );
       }
       throw const AppException(
-        'Layanan pembayaran sandbox belum tersedia di server. '
-        'Pastikan Edge Function sudah di-deploy dan MIDTRANS_SERVER_KEY sudah diatur.',
+        'Layanan pembayaran sedang mengalami gangguan. Silakan coba beberapa saat lagi.',
         code: 'PAYMENT_GATEWAY_UNAVAILABLE',
       );
     } catch (e) {
@@ -149,8 +147,7 @@ class PaymentService {
         );
       }
       throw const AppException(
-        'Verifikasi status ke payment gateway belum tersedia. '
-        'Pastikan Edge Function "check-payment-status" telah di-deploy.',
+        'Status pembayaran belum dapat diperbarui saat ini. Silakan coba lagi.',
       );
     } catch (e) {
       if (e is AppException) rethrow;

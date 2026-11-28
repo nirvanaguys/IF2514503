@@ -141,7 +141,7 @@ void main() {
 
       expect(payment.formattedAmount, 'Rp 85.000');
       expect(payment.statusLabel, 'Menunggu Pembayaran');
-      expect(payment.methodLabel, 'BCA Virtual Account (Sandbox)');
+      expect(payment.methodLabel, 'BCA Virtual Account');
       expect(payment.isPending, isTrue);
     });
 
@@ -155,7 +155,7 @@ void main() {
     });
 
     testWidgets(
-      'PaymentScreen renders pending VA instructions & verify button',
+      'PaymentScreen renders single-line VA and clean production wording',
       (tester) async {
         final payment = PaymentModel(
           id: 'pay-1',
@@ -166,7 +166,7 @@ void main() {
           externalId: 'DK-ORD-TEST-001',
           amount: 50000,
           status: 'pending',
-          vaNumber: '700123456789',
+          vaNumber: '70012345678901234567',
           createdAt: DateTime(2026, 11, 27),
         );
 
@@ -176,8 +176,10 @@ void main() {
 
         expect(find.text('Menunggu Pembayaran'), findsOneWidget);
         expect(find.text('Rp 50.000'), findsOneWidget);
-        expect(find.text('700123456789'), findsOneWidget);
+        expect(find.text('70012345678901234567'), findsOneWidget);
         expect(find.text('Cek Status Pembayaran'), findsOneWidget);
+        expect(find.textContaining('Sandbox'), findsNothing);
+        expect(find.textContaining('Terverifikasi Server'), findsNothing);
       },
     );
   });
@@ -319,51 +321,60 @@ void main() {
   });
 
   group('Regression tests — auth isolation, guest states, notifications', () {
-    test('CartService isolates guest cart from authenticated user cart', () async {
-      final cart = CartService();
-      final productA = MarketplaceDemoData.products.first;
-      final productB = MarketplaceDemoData.products[1];
+    test(
+      'CartService isolates guest cart from authenticated user cart',
+      () async {
+        final cart = CartService();
+        final productA = MarketplaceDemoData.products.first;
+        final productB = MarketplaceDemoData.products[1];
 
-      await cart.syncWithAuth(null);
-      await cart.clearCart(null);
-      await cart.syncWithAuth('user-a');
-      await cart.clearCart('user-a');
+        await cart.syncWithAuth(null);
+        await cart.clearCart(null);
+        await cart.syncWithAuth('user-a');
+        await cart.clearCart('user-a');
 
-      // Tambah sebagai tamu
-      await cart.syncWithAuth(null);
-      await cart.addToCart(null, productA);
-      expect(cart.cartCountNotifier.value, 1);
+        // Tambah sebagai tamu
+        await cart.syncWithAuth(null);
+        await cart.addToCart(null, productA);
+        expect(cart.cartCountNotifier.value, 1);
 
-      // Login sebagai user-a: keranjang tamu tidak boleh terbawa
-      await cart.syncWithAuth('user-a');
-      expect(cart.cartCountNotifier.value, 0);
-      await cart.addToCart('user-a', productB, quantity: 2);
-      expect(cart.cartCountNotifier.value, 2);
+        // Login sebagai user-a: keranjang tamu tidak boleh terbawa
+        await cart.syncWithAuth('user-a');
+        expect(cart.cartCountNotifier.value, 0);
+        await cart.addToCart('user-a', productB, quantity: 2);
+        expect(cart.cartCountNotifier.value, 2);
 
-      // Logout ke mode tamu: keranjang user-a tidak ikut muncul
-      await cart.syncWithAuth(null);
-      expect(cart.cartCountNotifier.value, 1);
-      expect(cart.items.first.product.id, productA.id);
+        // Logout ke mode tamu: keranjang user-a tidak ikut muncul
+        await cart.syncWithAuth(null);
+        expect(cart.cartCountNotifier.value, 1);
+        expect(cart.items.first.product.id, productA.id);
 
-      // Bersihkan state singleton untuk test lain
-      await cart.clearCart(null);
-      await cart.syncWithAuth('user-a');
-      await cart.clearCart('user-a');
-      await cart.syncWithAuth(null);
-    });
+        // Bersihkan state singleton untuk test lain
+        await cart.clearCart(null);
+        await cart.syncWithAuth('user-a');
+        await cart.clearCart('user-a');
+        await cart.syncWithAuth(null);
+      },
+    );
 
-    test('AddressService returns empty list for unauthenticated guest', () async {
-      final addresses = await AddressService().fetchAddresses('');
-      expect(addresses, isEmpty);
-    });
+    test(
+      'AddressService returns empty list for unauthenticated guest',
+      () async {
+        final addresses = await AddressService().fetchAddresses('');
+        expect(addresses, isEmpty);
+      },
+    );
 
-    test('NotificationService resets unreadCountNotifier when userId is null', () async {
-      final service = NotificationService();
-      service.unreadCountNotifier.value = 4;
-      final count = await service.refreshUnreadCount(null);
-      expect(count, 0);
-      expect(service.unreadCountNotifier.value, 0);
-    });
+    test(
+      'NotificationService resets unreadCountNotifier when userId is null',
+      () async {
+        final service = NotificationService();
+        service.unreadCountNotifier.value = 4;
+        final count = await service.refreshUnreadCount(null);
+        expect(count, 0);
+        expect(service.unreadCountNotifier.value, 0);
+      },
+    );
 
     testWidgets(
       'ProfileScreen hides logout, delete account, and account settings when logged out',

@@ -64,11 +64,11 @@ class PaymentModel {
   String get methodLabel {
     switch (paymentMethod) {
       case 'bca_va':
-        return 'BCA Virtual Account (Sandbox)';
+        return 'BCA Virtual Account';
       case 'qris':
-        return 'QRIS (Sandbox)';
+        return 'QRIS';
       case 'snap':
-        return 'Midtrans Snap (Sandbox)';
+        return 'Pembayaran Instan';
       default:
         return paymentMethod;
     }

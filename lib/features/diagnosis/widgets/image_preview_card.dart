@@ -86,7 +86,7 @@ class ImagePreviewCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onAnalyze,
               icon: const Icon(Icons.search),
-              label: const Text('Lanjut ke Analisis (demo)'),
+              label: const Text('Mulai Analisis'),
             ),
           ),
         ],

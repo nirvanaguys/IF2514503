@@ -20,7 +20,7 @@ class PaymentScreen extends StatefulWidget {
     this.subscriptionPlanId,
     this.paymentMethod = 'bca_va',
     this.displayAmount,
-    this.title = 'Pembayaran Sandbox',
+    this.title = 'Pembayaran',
   });
 
   @override
@@ -229,7 +229,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   CircularProgressIndicator(),
                   SizedBox(height: 14),
                   Text(
-                    'Menghubungi payment gateway sandbox...',
+                    'Menyiapkan detail pembayaran...',
                     style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
                   ),
                 ],
@@ -240,6 +240,87 @@ class _PaymentScreenState extends State<PaymentScreen> {
           : _payment == null
           ? const Center(child: Text('Data pembayaran tidak tersedia.'))
           : _buildPaymentDetails(_payment!),
+      bottomNavigationBar:
+          (!_isLoading && _errorMessage == null && _payment != null)
+          ? _buildBottomActionBar(_payment!)
+          : null,
+    );
+  }
+
+  Widget _buildBottomActionBar(PaymentModel payment) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: payment.isPending
+              ? ElevatedButton.icon(
+                  onPressed: _isCheckingStatus ? null : _checkStatus,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.forest,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppTheme.forest.withValues(
+                      alpha: 0.72,
+                    ),
+                    disabledForegroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  icon: _isCheckingStatus
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.verified_outlined, size: 20),
+                  label: Text(
+                    _isCheckingStatus
+                        ? 'Memeriksa Status...'
+                        : 'Cek Status Pembayaran',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(payment.isPaid),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.forest,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'Selesai',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ),
+        ),
+      ),
     );
   }
 
@@ -267,7 +348,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Payment Gateway Sandbox Belum Aktif di Server',
+                  'Layanan Pembayaran Sedang Tidak Tersedia',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16,
@@ -310,16 +391,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Langkah Aktivasi Sandbox (Pemilik Proyek):',
+                  'Informasi Pesanan',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '1. Jalankan migrasi SQL 12_payments_and_webhooks.sql di Supabase.\n'
-                  '2. Atur secret MIDTRANS_SERVER_KEY (Sandbox) di Supabase Edge Functions.\n'
-                  '3. Deploy Edge Functions: create-payment, payment-webhook, dan check-payment-status.\n'
-                  '4. Daftarkan URL webhook payment-webhook pada Midtrans Sandbox Dashboard.\n\n'
-                  'Status pesanan Anda tetap tersimpan sebagai "Menunggu Pembayaran" sampai pembayaran terverifikasi oleh server.',
+                  'Pesanan Anda tetap tersimpan dengan status "Menunggu Pembayaran". '
+                  'Silakan coba muat ulang beberapa saat lagi atau lanjutkan pembayaran '
+                  'melalui halaman Pesanan Saya.',
                   style: TextStyle(
                     fontSize: 12.5,
                     color: Color(0xFF333333),
@@ -399,7 +478,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Provider: ${payment.provider}',
+                        payment.methodLabel,
                         style: TextStyle(
                           fontSize: 12,
                           color: _statusFgColor(payment.status),
@@ -425,7 +504,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Total Tagihan (Terverifikasi Server)',
+                  'Total Tagihan',
                   style: TextStyle(fontSize: 12, color: AppTheme.mutedText),
                 ),
                 const SizedBox(height: 4),
@@ -454,7 +533,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Instruksi Virtual Account / QRIS / Snap URL
+          // Instruksi Virtual Account / QRIS / Tautan Pembayaran
           if (payment.isPending)
             Container(
               padding: const EdgeInsets.all(16),
@@ -467,7 +546,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Instruksi Pembayaran Sandbox',
+                    'Instruksi Pembayaran',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   const SizedBox(height: 12),
@@ -477,11 +556,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       'Nomor Virtual Account:',
                       style: TextStyle(fontSize: 12, color: AppTheme.mutedText),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 12,
+                        vertical: 10,
                       ),
                       decoration: BoxDecoration(
                         color: AppTheme.paleGreen,
@@ -490,18 +569,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              payment.vaNumber!,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.forest,
-                                letterSpacing: 1.0,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                payment.vaNumber!,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.forest,
+                                  letterSpacing: 0.8,
+                                ),
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           IconButton(
                             tooltip: 'Salin VA',
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.all(6),
                             icon: const Icon(
                               Icons.copy,
                               size: 20,
@@ -518,25 +607,57 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       payment.paymentUrl!.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     if (payment.paymentMethod == 'qris')
-                      Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            payment.paymentUrl!,
-                            width: 220,
-                            height: 220,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.qr_code_2,
-                              size: 100,
-                              color: AppTheme.forest,
+                      Column(
+                        children: [
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFE8EEE9),
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  payment.paymentUrl!,
+                                  width: 220,
+                                  height: 220,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.qr_code_2,
+                                    size: 100,
+                                    color: AppTheme.forest,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () =>
+                                _copyText('Tautan QR', payment.paymentUrl!),
+                            icon: const Icon(
+                              Icons.copy,
+                              size: 16,
+                              color: AppTheme.forest,
+                            ),
+                            label: const Text(
+                              'Salin Tautan QR',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.forest,
+                              ),
+                            ),
+                          ),
+                        ],
                       )
                     else ...[
                       const Text(
-                        'Tautan Pembayaran Sandbox:',
+                        'Tautan Pembayaran:',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.mutedText,
@@ -572,9 +693,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ],
                   ],
                   const SizedBox(height: 12),
-                  const Text(
-                    'Untuk pengujian sandbox Midtrans, gunakan Midtrans Payment Simulator dengan nomor VA / kode QR di atas, lalu tekan "Cek Status Pembayaran" atau tunggu webhook otomatis.',
-                    style: TextStyle(
+                  Text(
+                    payment.paymentMethod == 'qris'
+                        ? 'Pindai kode QR di atas menggunakan aplikasi e-wallet atau mobile banking yang mendukung QRIS, lalu tekan "Cek Status Pembayaran".'
+                        : payment.paymentMethod == 'bca_va'
+                        ? 'Lakukan transfer melalui m-Banking, ATM, atau Internet Banking BCA ke nomor Virtual Account di atas sebelum batas waktu berakhir, lalu tekan "Cek Status Pembayaran".'
+                        : 'Selesaikan pembayaran melalui tautan di atas sebelum batas waktu berakhir, lalu tekan "Cek Status Pembayaran".',
+                    style: const TextStyle(
                       fontSize: 12,
                       color: AppTheme.mutedText,
                       height: 1.4,
@@ -583,57 +708,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ],
               ),
             ),
-          const SizedBox(height: 20),
-
-          if (payment.isPending)
-            ElevatedButton.icon(
-              onPressed: _isCheckingStatus ? null : _checkStatus,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.forest,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
-              icon: _isCheckingStatus
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.verified_outlined, size: 20),
-              label: Text(
-                _isCheckingStatus
-                    ? 'Memverifikasi ke Server...'
-                    : 'Cek Status Pembayaran',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          else
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(payment.isPaid),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.forest,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                'Selesai',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-            ),
+          const SizedBox(height: 16),
         ],
       ),
     );
