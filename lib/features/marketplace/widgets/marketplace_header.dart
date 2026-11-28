@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/daunku_logo_badge.dart';
 import '../../../core/widgets/user_avatar_badge.dart';
 import '../../cart/services/cart_service.dart';
 import '../../notifications/services/notification_service.dart';
@@ -21,7 +22,6 @@ class MarketplaceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final cartService = CartService();
     final notificationService = NotificationService();
@@ -35,15 +35,7 @@ class MarketplaceHeader extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.92),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.eco, color: AppTheme.forest, size: 26),
-              ),
+              const DaunKuLogoBadge(),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
