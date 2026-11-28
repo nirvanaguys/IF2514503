@@ -210,6 +210,8 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                     DiagnosisQuotaBanner(
                       remainingQuota: _quotaInfo.remaining,
                       totalQuota: _quotaInfo.quotaLimit,
+                      isPremium: _quotaInfo.isPremium,
+                      isUnlimited: _quotaInfo.isUnlimited,
                       onUpgradeTap: () {
                         Navigator.of(context)
                             .push(

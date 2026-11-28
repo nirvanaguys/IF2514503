@@ -11,6 +11,7 @@ import '../../marketplace/models/product_model.dart';
 import '../../marketplace/screens/product_detail_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../notifications/services/notification_service.dart';
+import '../../profile/services/profile_service.dart';
 import '../../subscription/models/subscription_models.dart';
 import '../../subscription/screens/subscription_plans_screen.dart';
 import '../../subscription/services/subscription_service.dart';
@@ -102,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadUserScopedData() async {
     final user = _authService.currentUser;
     if (user == null) {
+      ProfileService.setCachedAvatarUrl(null);
       await _notificationService.refreshUnreadCount(null);
       if (mounted) {
         setState(() {
@@ -131,6 +133,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final quota = results[1] as QuotaInfo;
     final history = results[2] as List<DiagnosisResult>;
     final defaultCity = results[3] as String?;
+
+    ProfileService.setCachedAvatarUrl(profile?.avatarPath as String?);
 
     if (mounted) {
       final rawName = (profile?.displayName as String?)?.trim() ?? '';
@@ -261,6 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       HomeQuotaCard(
                         usedQuota: _quotaInfo.remaining,
                         totalQuota: _quotaInfo.quotaLimit,
+                        isPremium: _quotaInfo.isPremium,
+                        isUnlimited: _quotaInfo.isUnlimited,
                         onUpgradeTap: () {
                           Navigator.of(context)
                               .push(

@@ -6,16 +6,28 @@ class DiagnosisQuotaBanner extends StatelessWidget {
     required this.onUpgradeTap,
     this.remainingQuota = 3,
     this.totalQuota = 5,
+    this.isPremium = false,
+    this.isUnlimited = false,
   });
 
   final VoidCallback onUpgradeTap;
   final int remainingQuota;
   final int totalQuota;
+  final bool isPremium;
+  final bool isUnlimited;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final titleText = isUnlimited
+        ? 'Diagnosis AI · Ultra'
+        : isPremium
+        ? 'Diagnosis AI · Pro'
+        : 'Diagnosis AI';
+    final subtitleText = isUnlimited
+        ? 'Kuota diagnosis tanpa batas aktif'
+        : '$remainingQuota dari $totalQuota diagnosis tersedia';
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -41,7 +53,7 @@ class DiagnosisQuotaBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Diagnosis AI',
+                  titleText,
                   style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF143D2A),
@@ -49,7 +61,7 @@ class DiagnosisQuotaBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$remainingQuota dari $totalQuota diagnosis tersedia',
+                  subtitleText,
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -66,7 +78,7 @@ class DiagnosisQuotaBanner extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               side: BorderSide(color: colorScheme.primary),
             ),
-            child: const Text('Upgrade'),
+            child: Text(isUnlimited ? 'Kelola' : 'Upgrade'),
           ),
         ],
       ),

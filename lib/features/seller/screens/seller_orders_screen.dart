@@ -296,18 +296,23 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
                                     child: Text(
                                       '$productName x$qty',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 13,
                                         color: Color(0xFF333333),
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(width: 12),
                                   Text(
                                     'Rp ${_formatRupiah(price * qty)}',
+                                    softWrap: false,
                                     style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,

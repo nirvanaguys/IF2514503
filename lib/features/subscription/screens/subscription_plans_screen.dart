@@ -70,7 +70,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Berlangganan ${plan.name}?'),
+        title: Text('Berlangganan ${plan.displayName}?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,14 +137,16 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
           subscriptionPlanId: plan.id,
           paymentMethod: 'bca_va',
           displayAmount: plan.price,
-          title: 'Pembayaran Premium (${plan.name})',
+          title: 'Pembayaran ${plan.displayName}',
         ),
       ),
     );
 
     if (!mounted) return;
     if (paid == true) {
-      _showMessage('Pembayaran berhasil! Paket ${plan.name} kini aktif.');
+      _showMessage(
+        'Pembayaran berhasil! Paket ${plan.displayName} kini aktif.',
+      );
     }
     _loadData();
   }
@@ -219,9 +221,11 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    _quotaInfo.isPremium
-                                        ? 'Premium Aktif'
-                                        : 'Paket Gratis',
+                                    _quotaInfo.isUnlimited
+                                        ? 'Paket Ultra Aktif'
+                                        : (_quotaInfo.isPremium
+                                              ? 'Paket Pro Aktif'
+                                              : 'Paket Gratis'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 15,
@@ -230,9 +234,17 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                                   const SizedBox(height: 2),
                                   if (_activeSub != null)
                                     Text(
-                                      '${_activeSub!.planName ?? "Premium"} — '
+                                      '${_activeSub!.planName ?? (_quotaInfo.isUnlimited ? "Ultra Tahunan" : "Pro Bulanan")} — '
                                       '${_activeSub!.daysRemaining} hari tersisa',
                                       style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.mutedText,
+                                      ),
+                                    )
+                                  else if (_quotaInfo.isUnlimited)
+                                    const Text(
+                                      'Kuota diagnosis tanpa batas (Ultra)',
+                                      style: TextStyle(
                                         fontSize: 12,
                                         color: AppTheme.mutedText,
                                       ),
@@ -370,7 +382,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
               ),
               child: const Text(
-                '🏆 HEMAT PALING BANYAK',
+                'HEMAT PALING BANYAK · ULTRA',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -388,12 +400,42 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      plan.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          plan.displayName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                        if (plan.tierBadge.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: plan.isUnlimited
+                                  ? const Color(0xFFFFDDB6)
+                                  : AppTheme.softGreen,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              plan.tierBadge,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: plan.isUnlimited
+                                    ? const Color(0xFF664000)
+                                    : AppTheme.forest,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     if (isCurrentPlan)
                       Container(
@@ -441,8 +483,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                 const SizedBox(height: 6),
                 Text(
                   plan.isUnlimited
-                      ? '✓ Diagnosis tanpa batas'
-                      : '✓ ${plan.diagnosisQuota} diagnosis per bulan',
+                      ? '✓ Diagnosis tanpa batas (Ultra)'
+                      : '✓ ${plan.diagnosisQuota} diagnosis per bulan (Pro)',
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF333333),

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/user_avatar_badge.dart';
 import '../../notifications/services/notification_service.dart';
 
 class DiagnosisHeader extends StatelessWidget {
@@ -91,13 +92,11 @@ class DiagnosisHeader extends StatelessWidget {
                   );
                 },
               ),
-              GestureDetector(
+              UserAvatarBadge(
+                radius: 17,
+                fallbackIcon: Icons.person_outline,
+                fallbackIconSize: 22,
                 onTap: onProfileTap,
-                child: const CircleAvatar(
-                  radius: 17,
-                  backgroundColor: AppTheme.softGreen,
-                  child: Icon(Icons.person_outline, color: AppTheme.forest),
-                ),
               ),
             ],
           ),

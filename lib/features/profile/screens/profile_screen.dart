@@ -22,6 +22,7 @@ import '../../subscription/models/subscription_models.dart';
 import '../../subscription/screens/subscription_plans_screen.dart';
 import '../../subscription/services/subscription_service.dart';
 import '../data/profile_demo_data.dart';
+import '../services/profile_service.dart';
 import '../widgets/widgets.dart';
 import 'account_settings_screen.dart';
 import 'delete_account_screen.dart';
@@ -90,6 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadProfile() async {
     final user = _authService.currentUser;
     if (user == null) {
+      ProfileService.setCachedAvatarUrl(null);
       await _notificationService.refreshUnreadCount(null);
       if (mounted) {
         setState(() {
@@ -117,9 +119,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _notificationService.refreshUnreadCount(user.id),
     ]);
 
+    final loadedProfile = results[0] as UserProfile?;
+    ProfileService.setCachedAvatarUrl(loadedProfile?.avatarPath);
+
     if (mounted) {
       setState(() {
-        _currentProfile = results[0] as UserProfile?;
+        _currentProfile = loadedProfile;
         _activeOrderCount = results[1] as int;
         _quotaInfo = results[2] as QuotaInfo;
         _isAdmin = results[3] as bool;
@@ -266,7 +271,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : 'Masuk untuk menyinkronkan profil & riwayat';
     final planBadge = !isLoggedIn
         ? 'Mode Pengunjung'
-        : (_quotaInfo.isPremium ? 'Premium Aktif' : ProfileDemoData.planBadge);
+        : (_quotaInfo.isUnlimited
+              ? 'Paket Ultra'
+              : (_quotaInfo.isPremium
+                    ? 'Paket Pro'
+                    : ProfileDemoData.planBadge));
 
     return Scaffold(
       body: SafeArea(
@@ -384,6 +393,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         activeOrders: _activeOrderCount,
                         remainingQuota: _quotaInfo.remaining,
                         totalQuota: _quotaInfo.quotaLimit,
+                        isPremium: _quotaInfo.isPremium,
+                        isUnlimited: _quotaInfo.isUnlimited,
                         onDiagnosisStatsTap: () {
                           if (!isLoggedIn) {
                             _navigateToLogin(

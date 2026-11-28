@@ -8,19 +8,28 @@ class HomeQuotaCard extends StatelessWidget {
     required this.usedQuota,
     required this.totalQuota,
     required this.onUpgradeTap,
+    this.isPremium = false,
+    this.isUnlimited = false,
   });
 
   final int usedQuota;
   final int totalQuota;
   final VoidCallback onUpgradeTap;
+  final bool isPremium;
+  final bool isUnlimited;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final progress = totalQuota > 0
-        ? (usedQuota / totalQuota).clamp(0.0, 1.0)
-        : 0.0;
+    final progress = isUnlimited
+        ? 1.0
+        : (totalQuota > 0 ? (usedQuota / totalQuota).clamp(0.0, 1.0) : 0.0);
+    final quotaText = isUnlimited
+        ? 'Paket Ultra · Diagnosis tanpa batas'
+        : isPremium
+        ? 'Paket Pro · $usedQuota dari $totalQuota diagnosis tersisa'
+        : '$usedQuota dari $totalQuota diagnosis gratis tersisa';
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -57,7 +66,7 @@ class HomeQuotaCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$usedQuota dari $totalQuota diagnosis gratis tersisa',
+                  quotaText,
                   style: textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: colorScheme.onSurface,
@@ -91,7 +100,7 @@ class HomeQuotaCard extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Upgrade',
+              isUnlimited ? 'Kelola' : 'Upgrade',
               style: textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppTheme.forest,

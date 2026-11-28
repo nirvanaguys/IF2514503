@@ -330,8 +330,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                   ),
                                 ),
+                                const SizedBox(width: 12),
                                 Text(
                                   item.formattedSubtotal,
+                                  softWrap: false,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,

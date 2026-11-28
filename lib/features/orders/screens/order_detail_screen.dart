@@ -23,6 +23,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _authService = AuthService();
   final _reviewService = ReviewService();
   bool _isCancelling = false;
+  bool _isCompleting = false;
   Set<String> _reviewedProductIds = {};
 
   @override
@@ -111,6 +112,75 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
 
     setState(() => _isCancelling = false);
+  }
+
+  Future<void> _handleCompleteOrder() async {
+    if (_isCompleting) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Pesanan Sudah Diterima?'),
+        content: const Text(
+          'Pastikan produk telah Anda terima dalam kondisi baik. Status pesanan akan diubah menjadi Selesai.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.forest,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Selesaikan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isCompleting = true);
+
+    final user = _authService.currentUser;
+    final success = await _orderService.completeOrder(
+      user?.id ?? '',
+      _order.id,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      setState(() {
+        _order = OrderModel(
+          id: _order.id,
+          buyerId: _order.buyerId,
+          status: 'delivered',
+          subtotal: _order.subtotal,
+          shippingCost: _order.shippingCost,
+          total: _order.total,
+          shippingAddressSnapshot: _order.shippingAddressSnapshot,
+          paymentProvider: _order.paymentProvider,
+          paymentReference: _order.paymentReference,
+          createdAt: _order.createdAt,
+          items: _order.items,
+        );
+      });
+      _showMessage(
+        'Terima kasih! Pesanan selesai. Anda kini dapat memberikan ulasan produk.',
+      );
+      _loadReviewedProducts();
+    } else {
+      _showMessage(
+        'Gagal menyelesaikan pesanan. Pastikan koneksi lancar dan migrasi terbaru sudah dijalankan.',
+      );
+    }
+
+    setState(() => _isCompleting = false);
   }
 
   @override
@@ -259,6 +329,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
                             width: 44,
@@ -280,11 +351,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               children: [
                                 Text(
                                   item.productName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 13,
+                                    height: 1.3,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   '${item.quantity} x ${item.formattedPrice}',
                                   style: const TextStyle(
@@ -295,11 +370,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               ],
                             ),
                           ),
+                          const SizedBox(width: 12),
                           Text(
                             item.formattedLineTotal,
+                            softWrap: false,
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
+                              color: Color(0xFF101F16),
                             ),
                           ),
                         ],
@@ -379,6 +457,41 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // Tombol Konfirmasi Pesanan Diterima (khusus status shipped)
+            if (_order.status == 'shipped') ...[
+              ElevatedButton.icon(
+                onPressed: _isCompleting ? null : _handleCompleteOrder,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.forest,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 50),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  elevation: 0,
+                ),
+                icon: _isCompleting
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_circle_outline, size: 20),
+                label: Text(
+                  _isCompleting ? 'Memproses...' : 'Pesanan Diterima (Selesai)',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Tombol Beri Ulasan (hanya untuk delivered)
             if (_order.status == 'delivered') ...[

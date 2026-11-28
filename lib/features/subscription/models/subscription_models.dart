@@ -19,7 +19,24 @@ class SubscriptionPlanModel {
     this.isActive = true,
   });
 
-  bool get isUnlimited => diagnosisQuota == -1;
+  bool get isUnlimited => diagnosisQuota == -1 || diagnosisQuota >= 999;
+
+  String get displayName {
+    final lower = name.toLowerCase();
+    if (slug == 'yearly' || isUnlimited) {
+      return lower.contains('ultra') ? name : 'Ultra Tahunan';
+    }
+    if (slug == 'monthly') {
+      return lower.contains('pro') ? name : 'Pro Bulanan';
+    }
+    return name;
+  }
+
+  String get tierBadge {
+    if (slug == 'yearly' || isUnlimited) return 'ULTRA';
+    if (slug == 'monthly') return 'PRO';
+    return '';
+  }
 
   String get formattedPrice {
     final str = price.toString();
@@ -114,6 +131,10 @@ class QuotaInfo {
     required this.remaining,
     required this.isPremium,
   });
+
+  bool get isUnlimited => isPremium && (quotaLimit < 0 || quotaLimit >= 999);
+
+  String get tierName => isUnlimited ? 'Ultra' : (isPremium ? 'Pro' : 'Gratis');
 
   factory QuotaInfo.fromJson(Map<String, dynamic> json) {
     return QuotaInfo(

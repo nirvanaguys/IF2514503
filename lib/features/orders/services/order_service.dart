@@ -191,4 +191,72 @@ class OrderService {
     }
     return false;
   }
+
+  /// Mengonfirmasi pesanan sudah diterima pembeli (`shipped` -> `delivered`).
+  Future<bool> completeOrder(String userId, String orderId) async {
+    final client = _client;
+    if (client != null && userId.isNotEmpty) {
+      try {
+        final updated = await client
+            .from('orders')
+            .update({
+              'status': 'delivered',
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', orderId)
+            .eq('buyer_id', userId)
+            .eq('status', 'shipped')
+            .select('id')
+            .maybeSingle();
+
+        if (updated == null) {
+          return false;
+        }
+
+        final idx = _localOrders.indexWhere((o) => o.id == orderId);
+        if (idx >= 0) {
+          final old = _localOrders[idx];
+          _localOrders[idx] = OrderModel(
+            id: old.id,
+            buyerId: old.buyerId,
+            status: 'delivered',
+            subtotal: old.subtotal,
+            shippingCost: old.shippingCost,
+            total: old.total,
+            shippingAddressSnapshot: old.shippingAddressSnapshot,
+            paymentProvider: old.paymentProvider,
+            paymentReference: old.paymentReference,
+            createdAt: old.createdAt,
+            items: old.items,
+          );
+        }
+
+        return true;
+      } catch (e) {
+        debugPrint('Notice completeOrder Supabase: $e');
+        return false;
+      }
+    }
+
+    // Fallback lokal
+    final idx = _localOrders.indexWhere((o) => o.id == orderId);
+    if (idx >= 0 && _localOrders[idx].status == 'shipped') {
+      final old = _localOrders[idx];
+      _localOrders[idx] = OrderModel(
+        id: old.id,
+        buyerId: old.buyerId,
+        status: 'delivered',
+        subtotal: old.subtotal,
+        shippingCost: old.shippingCost,
+        total: old.total,
+        shippingAddressSnapshot: old.shippingAddressSnapshot,
+        paymentProvider: old.paymentProvider,
+        paymentReference: old.paymentReference,
+        createdAt: old.createdAt,
+        items: old.items,
+      );
+      return true;
+    }
+    return false;
+  }
 }

@@ -4,11 +4,14 @@ import 'package:daunku_app/features/checkout/services/address_service.dart';
 import 'package:daunku_app/features/diagnosis/diagnosis_screen.dart';
 import 'package:daunku_app/features/home/screens/home_screen.dart';
 import 'package:daunku_app/features/home/services/home_service.dart';
+import 'package:daunku_app/features/home/widgets/home_quota_card.dart';
 import 'package:daunku_app/features/marketplace/data/marketplace_demo_data.dart';
 import 'package:daunku_app/features/notifications/models/notification_models.dart';
 import 'package:daunku_app/features/notifications/screens/add_edit_reminder_screen.dart';
 import 'package:daunku_app/features/notifications/screens/notifications_screen.dart';
 import 'package:daunku_app/features/notifications/services/notification_service.dart';
+import 'package:daunku_app/features/orders/models/order_model.dart';
+import 'package:daunku_app/features/orders/screens/order_detail_screen.dart';
 import 'package:daunku_app/features/payment/models/payment_model.dart';
 import 'package:daunku_app/features/payment/screens/payment_screen.dart';
 import 'package:daunku_app/features/payment/services/payment_service.dart';
@@ -17,6 +20,8 @@ import 'package:daunku_app/features/profile/screens/delete_account_screen.dart';
 import 'package:daunku_app/features/profile/screens/help_faq_screen.dart';
 import 'package:daunku_app/features/profile/screens/profile_screen.dart';
 import 'package:daunku_app/features/profile/services/profile_service.dart';
+import 'package:daunku_app/features/profile/widgets/profile_stats_bento.dart';
+import 'package:daunku_app/features/subscription/models/subscription_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -396,6 +401,117 @@ void main() {
         expect(find.text('Keluar dari Akun'), findsNothing);
         expect(find.text('Hapus Akun'), findsNothing);
         expect(find.text('Pengaturan Akun'), findsNothing);
+      },
+    );
+
+    test('SubscriptionPlanModel & QuotaInfo resolve Pro and Ultra tiers without 999', () {
+      const monthly = SubscriptionPlanModel(
+        id: 'p-1',
+        name: 'Bulanan',
+        slug: 'monthly',
+        price: 29900,
+        durationDays: 30,
+        diagnosisQuota: 50,
+      );
+      const yearly = SubscriptionPlanModel(
+        id: 'p-2',
+        name: 'Tahunan',
+        slug: 'yearly',
+        price: 249000,
+        durationDays: 365,
+        diagnosisQuota: -1,
+      );
+      const ultraQuota = QuotaInfo(
+        quotaLimit: 999,
+        usedCount: 0,
+        remaining: 999,
+        isPremium: true,
+      );
+
+      expect(monthly.displayName, 'Pro Bulanan');
+      expect(monthly.tierBadge, 'PRO');
+      expect(yearly.displayName, 'Ultra Tahunan');
+      expect(yearly.tierBadge, 'ULTRA');
+      expect(ultraQuota.isUnlimited, isTrue);
+      expect(ultraQuota.tierName, 'Ultra');
+    });
+
+    testWidgets(
+      'HomeQuotaCard and ProfileStatsBento display Ultra instead of 999',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  HomeQuotaCard(
+                    usedQuota: 999,
+                    totalQuota: 999,
+                    isPremium: true,
+                    isUnlimited: true,
+                    onUpgradeTap: () {},
+                  ),
+                  const ProfileStatsBento(
+                    completedDiagnosis: 2,
+                    activeOrders: 1,
+                    remainingQuota: 999,
+                    totalQuota: 999,
+                    isPremium: true,
+                    isUnlimited: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.text('Paket Ultra · Diagnosis tanpa batas'),
+          findsOneWidget,
+        );
+        expect(find.text('Ultra'), findsOneWidget);
+        expect(find.textContaining('999'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'OrderDetailScreen shows Pesanan Diterima button when status is shipped',
+      (tester) async {
+        final order = OrderModel(
+          id: 'ord-ship-1',
+          buyerId: 'u-1',
+          status: 'shipped',
+          subtotal: 35000,
+          shippingCost: 15000,
+          total: 50000,
+          shippingAddressSnapshot: const {
+            'recipient_name': 'Budi',
+            'phone': '08123456789',
+            'address_line': 'Jl. Mawar No. 1',
+            'city': 'Bandung',
+            'province': 'Jawa Barat',
+          },
+          createdAt: DateTime(2026, 11, 28),
+          items: const [
+            OrderItemModel(
+              id: 'oi-1',
+              orderId: 'ord-ship-1',
+              productId: 'prod-1',
+              sellerId: 's-1',
+              productName: 'Fungisida Organik Neem Oil 250ml Kemasan Premium',
+              unitPrice: 35000,
+              quantity: 1,
+              lineTotal: 35000,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: OrderDetailScreen(order: order)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pesanan Diterima (Selesai)'), findsOneWidget);
       },
     );
   });

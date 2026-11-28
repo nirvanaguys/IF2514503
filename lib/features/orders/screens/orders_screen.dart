@@ -203,12 +203,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ),
                           child: InkWell(
                             onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      OrderDetailScreen(order: order),
-                                ),
-                              );
+                              Navigator.of(context)
+                                  .push(
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          OrderDetailScreen(order: order),
+                                    ),
+                                  )
+                                  .then((_) => _loadOrders());
                             },
                             borderRadius: BorderRadius.circular(16),
                             child: Padding(
@@ -217,16 +219,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        'Pesanan #${order.id.length > 12 ? order.id.substring(order.id.length - 8) : order.id}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
+                                      Expanded(
+                                        child: Text(
+                                          'Pesanan #${order.id.length > 12 ? order.id.substring(order.id.length - 8) : order.id}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
@@ -253,6 +258,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   if (order.items.isNotEmpty)
                                     Text(
                                       '${order.items.first.productName}${order.items.length > 1 ? ' (+${order.items.length - 1} produk lainnya)' : ''}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 13,
                                         color: Color(0xFF333333),

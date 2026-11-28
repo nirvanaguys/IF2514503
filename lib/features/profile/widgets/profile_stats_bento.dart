@@ -9,6 +9,8 @@ class ProfileStatsBento extends StatelessWidget {
     required this.activeOrders,
     required this.remainingQuota,
     required this.totalQuota,
+    this.isPremium = false,
+    this.isUnlimited = false,
     this.onDiagnosisStatsTap,
     this.onOrdersStatsTap,
     this.onQuotaStatsTap,
@@ -18,6 +20,8 @@ class ProfileStatsBento extends StatelessWidget {
   final int activeOrders;
   final int remainingQuota;
   final int totalQuota;
+  final bool isPremium;
+  final bool isUnlimited;
   final VoidCallback? onDiagnosisStatsTap;
   final VoidCallback? onOrdersStatsTap;
   final VoidCallback? onQuotaStatsTap;
@@ -45,30 +49,37 @@ class ProfileStatsBento extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _StatCard(
-            richValue: TextSpan(
-              children: [
-                TextSpan(
-                  text: '$remainingQuota',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF865600),
+          child: isUnlimited
+              ? _StatCard(
+                  value: 'Ultra',
+                  valueColor: const Color(0xFF865600),
+                  label: 'Sisa Kuota',
+                  onTap: onQuotaStatsTap,
+                )
+              : _StatCard(
+                  richValue: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$remainingQuota',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF865600),
+                        ),
+                      ),
+                      TextSpan(
+                        text: '/$totalQuota',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.mutedText,
+                        ),
+                      ),
+                    ],
                   ),
+                  label: isPremium ? 'Kuota Pro' : 'Sisa Kuota',
+                  onTap: onQuotaStatsTap,
                 ),
-                TextSpan(
-                  text: '/$totalQuota',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.mutedText,
-                  ),
-                ),
-              ],
-            ),
-            label: 'Sisa Kuota',
-            onTap: onQuotaStatsTap,
-          ),
         ),
       ],
     );

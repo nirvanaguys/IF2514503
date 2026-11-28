@@ -37,10 +37,23 @@ class AccountPreferences {
 }
 
 class ProfileService {
+  /// Notifier URL foto profil aktif agar seluruh header lintas tab selalu sinkron.
+  static final ValueNotifier<String?> avatarUrlNotifier =
+      ValueNotifier<String?>(null);
+
   final supa.SupabaseClient? _client;
 
   ProfileService({supa.SupabaseClient? client})
     : _client = client ?? _resolveClient();
+
+  static void setCachedAvatarUrl(String? avatarUrl) {
+    final clean = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
+        ? avatarUrl.trim()
+        : null;
+    if (avatarUrlNotifier.value != clean) {
+      avatarUrlNotifier.value = clean;
+    }
+  }
 
   static supa.SupabaseClient? _resolveClient() {
     try {
@@ -64,7 +77,9 @@ class ProfileService {
           .eq('id', userId)
           .single();
 
-      return UserProfile.fromJson(data, fallbackEmail: email);
+      final profile = UserProfile.fromJson(data, fallbackEmail: email);
+      setCachedAvatarUrl(profile.avatarPath);
+      return profile;
     } catch (e) {
       debugPrint('Error getProfile: $e');
       throw const DatabaseException('Gagal memuat profil pengguna.');
@@ -149,7 +164,9 @@ class ProfileService {
         debugPrint('Notice update auth display_name metadata: $metaErr');
       }
 
-      return UserProfile.fromJson(response, fallbackEmail: email);
+      final updated = UserProfile.fromJson(response, fallbackEmail: email);
+      setCachedAvatarUrl(updated.avatarPath);
+      return updated;
     } on supa.PostgrestException catch (e) {
       debugPrint('PostgrestException updateProfile: ${e.code} ${e.message}');
       if (e.code == '42P17') {
