@@ -38,6 +38,96 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
     }
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _confirmDeleteItem(DiagnosisResult item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Hapus Riwayat?'),
+        content: const Text(
+          'Riwayat diagnosis ini akan dihapus secara permanen dari daftar Anda.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final user = _authService.currentUser;
+    if (user == null) return;
+
+    final ok = await _diagnosisService.deleteDiagnosis(user.id, item.id);
+    if (!mounted) return;
+
+    if (ok) {
+      setState(() => _history.removeWhere((e) => e.id == item.id));
+      _showMessage('Riwayat diagnosis berhasil dihapus.');
+    } else {
+      _showMessage('Gagal menghapus riwayat diagnosis. Silakan coba lagi.');
+    }
+  }
+
+  Future<void> _confirmClearAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Hapus Semua Riwayat?'),
+        content: const Text(
+          'Seluruh riwayat diagnosis Anda akan dihapus secara permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final user = _authService.currentUser;
+    if (user == null) return;
+
+    final ok = await _diagnosisService.clearHistory(user.id);
+    if (!mounted) return;
+
+    if (ok) {
+      setState(() => _history.clear());
+      _showMessage('Seluruh riwayat diagnosis berhasil dihapus.');
+    } else {
+      _showMessage('Gagal menghapus riwayat diagnosis. Silakan coba lagi.');
+    }
+  }
+
   String _formatDate(DateTime dt) {
     final months = [
       '',
@@ -83,6 +173,17 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        actions: [
+          if (_history.isNotEmpty)
+            IconButton(
+              tooltip: 'Hapus Semua Riwayat',
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                color: Color(0xFFC62828),
+              ),
+              onPressed: _confirmClearAll,
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -229,28 +330,44 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
                 ),
               ),
 
-              // Confidence indicator
-              if (item.confidence != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.softGreen,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '${(item.confidence! * 100).toStringAsFixed(0)}%',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.forest,
+              // Confidence indicator & tombol hapus riwayat
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (item.confidence != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softGreen,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${(item.confidence! * 100).toStringAsFixed(0)}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.forest,
+                        ),
+                      ),
                     ),
+                  IconButton(
+                    tooltip: 'Hapus Riwayat',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(6),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: Color(0xFFC62828),
+                    ),
+                    onPressed: () => _confirmDeleteItem(item),
                   ),
-                )
-              else
-                const Icon(Icons.chevron_right, color: AppTheme.mutedText),
+                ],
+              ),
             ],
           ),
         ),

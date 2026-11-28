@@ -12,6 +12,18 @@ class DaunKuApp extends StatelessWidget {
       title: 'DaunKu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      builder: (context, child) {
+        return ColoredBox(
+          color: Colors.white,
+          child: SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            bottom: true,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       home: const MainNavigationScreen(),
     );
   }

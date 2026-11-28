@@ -229,4 +229,38 @@ class DiagnosisService {
       return 0;
     }
   }
+
+  /// Menghapus satu item riwayat diagnosis milik pengguna.
+  Future<bool> deleteDiagnosis(String userId, String diagnosisId) async {
+    final client = _client;
+    if (client == null || userId.isEmpty || diagnosisId.isEmpty) return false;
+
+    try {
+      await client
+          .from('diagnosis_history')
+          .delete()
+          .eq('id', diagnosisId)
+          .eq('user_id', userId);
+      diagnosisUpdatedNotifier.value++;
+      return true;
+    } catch (e) {
+      debugPrint('Notice deleteDiagnosis: $e');
+      return false;
+    }
+  }
+
+  /// Menghapus seluruh riwayat diagnosis milik pengguna.
+  Future<bool> clearHistory(String userId) async {
+    final client = _client;
+    if (client == null || userId.isEmpty) return false;
+
+    try {
+      await client.from('diagnosis_history').delete().eq('user_id', userId);
+      diagnosisUpdatedNotifier.value++;
+      return true;
+    } catch (e) {
+      debugPrint('Notice clearHistory: $e');
+      return false;
+    }
+  }
 }
