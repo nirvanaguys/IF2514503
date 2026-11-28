@@ -23,7 +23,8 @@ Aplikasi mobile berbasis **Flutter** (target utama **Android**) untuk membantu p
   - Katalog produk dari Supabase lengkap dengan pencarian, filter kategori, pengurutan, detail produk, wishlist, ulasan, dan laporan produk.
   - Isolasi keranjang tamu vs pengguna login (`CartService.syncWithAuth`), manajemen alamat pengiriman, validasi harga/stok di server, pengurangan stok atomik via RPC `decrement_stock`, serta riwayat dan pembatalan pesanan.
 - **Pembayaran Midtrans Sandbox (`lib/features/payment/`, `supabase/functions/`)**
-  - Pembuatan tagihan **BCA Virtual Account**, **QRIS**, dan **Snap** secara aman di sisi server melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`).
+  - Pembuatan tagihan **BCA Virtual Account**, **QRIS**, dan **Pembayaran Instan** secara aman di sisi server melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`).
+  - Tampilan pembayaran siap pakai (nomor VA satu baris anti-wrap, tampilan QRIS rapi dengan tombol salin tautan QR, tombol **Cek Status Pembayaran** full-width di bottom bar, serta copywriting bersih tanpa label `Sandbox`/`Demo`).
   - Verifikasi status pembayaran melalui server/webhook tanpa menyimpan secret key di aplikasi klien.
 - **Notifikasi & Pengingat Rawat (`lib/features/notifications/`)**
   - Daftar notifikasi dengan indikator unread dinamis pada header semua tab, serta fitur pengingat jadwal perawatan tanaman (`care_reminders`).
@@ -76,7 +77,13 @@ test/                     # Unit & widget tests (7 file test)
 1. Jalankan seluruh skrip migrasi secara berurutan pada **Supabase Dashboard → SQL Editor** mulai dari `01_initial_schema.sql` hingga `15_fix_orders_rls_recursion.sql`.
 2. Deploy Edge Functions di folder `supabase/functions/` (`create-payment`, `payment-webhook`, `check-payment-status`) dan atur secret `MIDTRANS_SERVER_KEY` (Sandbox) serta `MIDTRANS_IS_PRODUCTION=false`.
 
-### 2. Menjalankan Aplikasi & Pengujian Lokal
+### 2. Pengujian Pembayaran (Midtrans Sandbox Simulator)
+Untuk menguji transaksi berhasil tanpa menggunakan saldo/rekening asli:
+- **BCA Virtual Account:** salin nomor VA dari aplikasi, lalu uji di `https://simulator.sandbox.midtrans.com/bca/va/index` (`Inquire` → `Pay`).
+- **QRIS:** tekan **Salin Tautan QR** dari aplikasi, lalu uji di `https://simulator.sandbox.midtrans.com/v2/qris/index` (`Scan QR` → `Pay`).
+- Kembali ke aplikasi dan tekan **Cek Status Pembayaran** (atau tunggu webhook otomatis).
+
+### 3. Menjalankan Aplikasi & Pengujian Lokal
 
 ```powershell
 # Install dependency
