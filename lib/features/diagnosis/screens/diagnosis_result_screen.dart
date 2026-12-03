@@ -11,6 +11,9 @@ class DiagnosisResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasAiResult = result.confidence != null;
+    final isAiNotIntegrated = result.resultSummary.toLowerCase().contains(
+      'analisis ai belum tersedia',
+    );
 
     return Scaffold(
       backgroundColor: AppTheme.pageBackground,
@@ -86,7 +89,9 @@ class DiagnosisResultScreen extends StatelessWidget {
                         Text(
                           hasAiResult
                               ? 'Diagnosis Selesai'
-                              : 'AI Belum Terintegrasi',
+                              : isAiNotIntegrated
+                              ? 'AI Belum Terintegrasi'
+                              : 'Hasil Perlu Verifikasi',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -99,7 +104,9 @@ class DiagnosisResultScreen extends StatelessWidget {
                         Text(
                           hasAiResult
                               ? 'Tingkat keyakinan: ${(result.confidence! * 100).toStringAsFixed(1)}%'
-                              : 'Gambar disimpan ke riwayat. Hasil analisis akan tersedia setelah AI aktif.',
+                              : isAiNotIntegrated
+                              ? 'Gambar disimpan ke riwayat. Hasil analisis akan tersedia setelah AI aktif.'
+                              : 'Foto kurang jelas atau spesies di luar cakupan model. Coba foto ulang daun secara dekat.',
                           style: TextStyle(
                             fontSize: 12,
                             color: hasAiResult

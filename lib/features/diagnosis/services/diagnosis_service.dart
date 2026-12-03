@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
+import '../../../core/config/ai_config.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../subscription/services/subscription_service.dart';
 
@@ -57,8 +61,9 @@ class DiagnosisService {
 
   final supa.SupabaseClient? _client;
   final SubscriptionService _subscriptionService = SubscriptionService();
+  final String? aiBaseUrl;
 
-  DiagnosisService({supa.SupabaseClient? client})
+  DiagnosisService({supa.SupabaseClient? client, this.aiBaseUrl})
     : _client = client ?? _resolveClient();
 
   static supa.SupabaseClient? _resolveClient() {
@@ -87,27 +92,45 @@ class DiagnosisService {
       throw const NetworkException('Supabase belum terhubung.');
     }
 
-    // 1. Cek kuota (mengurangi kuota jika tersedia)
+    // 1. Cek ketersediaan kuota sebelum memanggil server AI
+    final quota = await _subscriptionService.getQuotaInfo(userId);
+    if (!quota.isUnlimited && quota.remaining <= 0) {
+      throw const ValidationException(
+        'Kuota diagnosis Anda telah habis bulan ini. '
+        'Upgrade ke Pro atau Ultra untuk kuota lebih banyak.',
+      );
+    }
+
+    // 2. Panggil AI service (FastAPI POST /predict)
+    final imageBytes = await imageFile.readAsBytes();
+    final aiResult = await _callAiService(
+      imageBytes: imageBytes,
+      fileName: imageFile.uri.pathSegments.isNotEmpty
+          ? imageFile.uri.pathSegments.last
+          : 'leaf.jpg',
+      category: category,
+    );
+
+    // 3. Kurangi kuota setelah AI berhasil memproses
     try {
       await _subscriptionService.useQuota(userId);
     } catch (e) {
       if (e is AppException) rethrow;
       throw const ValidationException(
-        'Gagal memeriksa kuota diagnosis. Silakan coba lagi.',
+        'Gagal memperbarui kuota diagnosis. Silakan coba lagi.',
       );
     }
 
-    // 2. Upload gambar ke storage
+    // 4. Upload gambar ke storage
     String? imageUrl;
     try {
-      final bytes = await imageFile.readAsBytes();
       final fileName = '$userId/${DateTime.now().millisecondsSinceEpoch}.jpg';
 
       await client.storage
           .from('diagnosis')
           .uploadBinary(
             fileName,
-            bytes,
+            imageBytes,
             fileOptions: const supa.FileOptions(
               upsert: true,
               contentType: 'image/jpeg',
@@ -120,16 +143,7 @@ class DiagnosisService {
       // Lanjutkan meskipun upload gagal — gambar opsional
     }
 
-    // 3. Panggil AI service
-    // TODO: Ganti dengan pemanggilan AI provider yang sesungguhnya
-    // setelah keputusan provider ditetapkan.
-    final aiResult = await _callAiService(
-      imageUrl: imageUrl,
-      imageBytes: await imageFile.readAsBytes(),
-      category: category,
-    );
-
-    // 4. Simpan hasil ke database
+    // 5. Simpan hasil ke database
     try {
       final payload = {
         'user_id': userId,
@@ -166,29 +180,156 @@ class DiagnosisService {
     }
   }
 
-  /// Placeholder AI service.
-  /// Akan diganti dengan pemanggilan API sesungguhnya.
+  /// Memanggil layanan DaunKu AI (`POST /predict`) dengan multipart upload.
   Future<Map<String, dynamic>> _callAiService({
-    String? imageUrl,
     Uint8List? imageBytes,
+    String fileName = 'leaf.jpg',
     required String category,
   }) async {
-    // Simulasi waktu proses AI
-    await Future.delayed(const Duration(seconds: 2));
+    if (imageBytes == null || imageBytes.isEmpty) {
+      throw const ValidationException('File gambar kosong atau tidak terbaca.');
+    }
 
-    // Hasil placeholder — jujur bahwa AI belum terintegrasi
+    try {
+      final predictUri = aiBaseUrl != null
+          ? Uri.parse('${AiConfig.cleanBaseUrl(aiBaseUrl!)}/predict')
+          : AiConfig.predictUri;
+      final request = http.MultipartRequest('POST', predictUri)
+        ..files.add(
+          http.MultipartFile.fromBytes('file', imageBytes, filename: fileName),
+        );
+
+      final streamedResponse = await request.send().timeout(
+        AiConfig.requestTimeout,
+      );
+      final response = await http.Response.fromStream(streamedResponse);
+
+      Map<String, dynamic> body;
+      try {
+        body = jsonDecode(response.body) as Map<String, dynamic>;
+      } catch (_) {
+        throw NetworkException(
+          'Respons layanan AI tidak valid (HTTP ${response.statusCode}).',
+        );
+      }
+
+      if (response.statusCode == 413 ||
+          response.statusCode == 415 ||
+          response.statusCode == 422) {
+        final validation = body['validation'] as Map<String, dynamic>?;
+        final errMsg =
+            validation?['error_message'] as String? ??
+            'Gambar tidak valid. Pastikan format JPG/PNG dan ukuran maksimal 10 MB.';
+        throw ValidationException(errMsg);
+      }
+
+      if (response.statusCode != 200) {
+        throw NetworkException(
+          'Layanan AI mengembalikan galat (HTTP ${response.statusCode}).',
+        );
+      }
+
+      return mapApiResponse(body);
+    } on AppException {
+      rethrow;
+    } on TimeoutException {
+      throw const NetworkException(
+        'Waktu koneksi ke layanan AI habis. Silakan coba lagi.',
+      );
+    } on SocketException {
+      throw const NetworkException(
+        'Layanan AI tidak dapat dijangkau. Pastikan server DaunKu AI sedang berjalan.',
+      );
+    } catch (e) {
+      debugPrint('Notice _callAiService: $e');
+      throw const NetworkException(
+        'Gagal menghubungi layanan AI. Periksa koneksi Anda lalu coba lagi.',
+      );
+    }
+  }
+
+  /// Memetakan respons JSON `POST /predict` DaunKu AI ke 4 kolom [DiagnosisResult].
+  @visibleForTesting
+  static Map<String, dynamic> mapApiResponse(Map<String, dynamic> body) {
+    final resultState = body['result_state'] as String? ?? 'SPECIES_UNCERTAIN';
+    final plant = body['plant'] as Map<String, dynamic>?;
+    final condition = body['condition'] as Map<String, dynamic>?;
+    final disease = body['disease'] as Map<String, dynamic>?;
+    final care = body['care_recommendation'] as Map<String, dynamic>?;
+    final disclaimer = body['disclaimer'] as String?;
+
+    final plantIsConfident = plant?['is_confident'] as bool? ?? false;
+    final String? plantName = plantIsConfident
+        ? (plant?['label'] as String?)
+        : null;
+
+    double? confidence;
+    if (resultState == 'DISEASE_INDICATION' && disease?['score'] is num) {
+      confidence = (disease!['score'] as num).toDouble();
+    } else if (resultState == 'HEALTHY' && condition?['score'] is num) {
+      confidence = (condition!['score'] as num).toDouble();
+    } else if (plant?['score'] is num) {
+      confidence = (plant!['score'] as num).toDouble();
+    }
+
+    final summaryParts = <String>[];
+    final title = care?['title_id'] as String?;
+    final message = care?['message_id'] as String?;
+    final condLabel = condition?['label'] as String?;
+    final symptoms = care?['visual_symptoms'] as String?;
+    final warning = care?['similarity_warning'] as String?;
+
+    if (title != null && title.isNotEmpty) {
+      summaryParts.add(title);
+    }
+    if (condLabel != null && condLabel.isNotEmpty) {
+      final condId = condLabel == 'Healthy' ? 'Sehat' : 'Kurang Sehat';
+      summaryParts.add('Status kondisi daun: $condId.');
+    }
+    if (message != null && message.isNotEmpty) {
+      summaryParts.add(message);
+    }
+    if (symptoms != null && symptoms.isNotEmpty) {
+      summaryParts.add('Gejala visual: $symptoms');
+    }
+    if (warning != null && warning.isNotEmpty) {
+      summaryParts.add('Catatan: $warning');
+    }
+    if (disclaimer != null && disclaimer.isNotEmpty) {
+      summaryParts.add(disclaimer);
+    }
+
+    final recParts = <String>[];
+    final actions =
+        (care?['care_actions'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const <String>[];
+    if (actions.isNotEmpty) {
+      for (var i = 0; i < actions.length; i++) {
+        recParts.add('${i + 1}. ${actions[i]}');
+      }
+    }
+    final escalate = care?['when_to_escalate'] as String?;
+    if (escalate != null && escalate.isNotEmpty) {
+      recParts.add('\nTindak lanjut: $escalate');
+    }
+    final sources =
+        (care?['source_refs'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const <String>[];
+    if (sources.isNotEmpty) {
+      recParts.add('\nSumber acuan: ${sources.join(', ')}');
+    }
+
     return {
-      'plant_name': null,
-      'result_summary':
-          'Analisis AI belum tersedia. '
-          'Gambar berhasil disimpan ke riwayat diagnosis Anda. '
-          'Setelah model AI diintegrasikan, diagnosis akan memberikan '
-          'identifikasi penyakit dan rekomendasi perawatan.',
-      'confidence': null,
-      'recommendation':
-          'Fitur rekomendasi perawatan akan tersedia setelah integrasi AI. '
-          'Untuk sementara, pastikan tanaman mendapat cahaya, air, '
-          'dan nutrisi yang cukup sesuai jenisnya.',
+      'plant_name': plantName,
+      'result_summary': summaryParts.join('\n\n'),
+      'confidence': confidence,
+      'recommendation': recParts.isNotEmpty ? recParts.join('\n') : null,
     };
   }
 
