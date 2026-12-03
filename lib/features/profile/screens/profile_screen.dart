@@ -393,6 +393,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         activeOrders: _activeOrderCount,
                         remainingQuota: _quotaInfo.remaining,
                         totalQuota: _quotaInfo.quotaLimit,
+                        isLoggedIn: isLoggedIn,
                         isPremium: _quotaInfo.isPremium,
                         isUnlimited: _quotaInfo.isUnlimited,
                         onDiagnosisStatsTap: () {

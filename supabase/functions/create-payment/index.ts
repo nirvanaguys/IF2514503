@@ -17,7 +17,14 @@ const corsHeaders = {
 interface CreatePaymentRequest {
   target_type: "order" | "subscription";
   target_id: string; // order_id atau subscription_plan_id
-  payment_method?: "bca_va" | "qris" | "snap";
+  payment_method?:
+    | "bca_va"
+    | "bni_va"
+    | "bri_va"
+    | "permata_va"
+    | "qris"
+    | "gopay"
+    | "snap";
 }
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -224,6 +231,13 @@ Deno.serve(async (req) => {
       paymentUrl = (rawGatewayResponse.redirect_url as string) ?? null;
       providerTransactionId = (rawGatewayResponse.token as string) ?? null;
     } else {
+      const bankTransferMap: Record<string, string> = {
+        bca_va: "bca",
+        bni_va: "bni",
+        bri_va: "bri",
+        permata_va: "permata",
+      };
+
       const chargePayload: Record<string, unknown> =
         paymentMethod === "qris"
           ? {
@@ -234,15 +248,26 @@ Deno.serve(async (req) => {
               },
               customer_details: { email: user.email },
             }
-          : {
-              payment_type: "bank_transfer",
-              transaction_details: {
-                order_id: externalId,
-                gross_amount: amount,
-              },
-              bank_transfer: { bank: "bca" },
-              customer_details: { email: user.email },
-            };
+          : paymentMethod === "gopay"
+            ? {
+                payment_type: "gopay",
+                transaction_details: {
+                  order_id: externalId,
+                  gross_amount: amount,
+                },
+                customer_details: { email: user.email },
+              }
+            : {
+                payment_type: "bank_transfer",
+                transaction_details: {
+                  order_id: externalId,
+                  gross_amount: amount,
+                },
+                bank_transfer: {
+                  bank: bankTransferMap[paymentMethod] ?? "bca",
+                },
+                customer_details: { email: user.email },
+              };
 
       const chargeRes = await fetch(`${coreBaseUrl}/v2/charge`, {
         method: "POST",
@@ -275,12 +300,17 @@ Deno.serve(async (req) => {
       if (vaNumbers && vaNumbers.length > 0) {
         vaNumber = vaNumbers[0].va_number ?? null;
       }
+      if (!vaNumber && typeof rawGatewayResponse.permata_va_number === "string") {
+        vaNumber = rawGatewayResponse.permata_va_number;
+      }
 
       const actions = rawGatewayResponse.actions as
         | Array<{ name?: string; url?: string }>
         | undefined;
       if (actions) {
-        const qrAction = actions.find((a) => a.name === "generate-qr-code");
+        const qrAction =
+          actions.find((a) => a.name === "generate-qr-code") ??
+          actions.find((a) => a.name === "deeplink-redirect");
         if (qrAction?.url) {
           paymentUrl = qrAction.url;
         }

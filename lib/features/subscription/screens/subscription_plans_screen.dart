@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../auth/screens/login_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../../payment/screens/payment_screen.dart';
+import '../../payment/widgets/payment_method_selector.dart';
 import '../models/subscription_models.dart';
 import '../services/subscription_service.dart';
 
@@ -63,79 +65,147 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
     final user = _authService.currentUser;
     if (user == null) {
       _showMessage('Silakan masuk ke akun Anda terlebih dahulu.');
+      final loggedIn = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+      if (loggedIn == true && mounted) {
+        await _loadData();
+      }
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    String selectedPaymentMethod = 'bca_va';
+
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Berlangganan ${plan.displayName}?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${plan.formattedPrice}${plan.periodLabel}',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.forest,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              plan.description ?? '',
-              style: const TextStyle(fontSize: 13, color: AppTheme.mutedText),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E0),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline, size: 16, color: Color(0xFF9A6700)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Status Premium akan aktif secara otomatis setelah pembayaran berhasil dikonfirmasi.',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF9A6700)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.forest,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Aktifkan Sekarang'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  MediaQuery.of(ctx).viewInsets.bottom + 20,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCE4DD),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Berlangganan ${plan.displayName}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF101F16),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            plan.formattedPrice,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.forest,
+                            ),
+                          ),
+                          Text(
+                            plan.periodLabel,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppTheme.mutedText,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (plan.description != null &&
+                          plan.description!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          plan.description!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppTheme.mutedText,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Pilih Metode Pembayaran',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF101F16),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      PaymentMethodSelector(
+                        selectedCode: selectedPaymentMethod,
+                        compact: true,
+                        onSelected: (code) {
+                          setSheetState(() => selectedPaymentMethod = code);
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.forest,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Bayar & Aktifkan Paket',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
 
-    // Arahkan ke PaymentScreen (Midtrans Sandbox via Edge Function) agar status
-    // Premium hanya aktif setelah pembayaran terverifikasi di server/webhook.
     final paid = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (context) => PaymentScreen(
           subscriptionPlanId: plan.id,
-          paymentMethod: 'bca_va',
+          paymentMethod: selectedPaymentMethod,
           displayAmount: plan.price,
           title: 'Pembayaran ${plan.displayName}',
         ),

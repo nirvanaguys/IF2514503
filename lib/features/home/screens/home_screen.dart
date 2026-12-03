@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
+import '../../auth/screens/login_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../../diagnosis/screens/diagnosis_history_screen.dart';
 import '../../diagnosis/screens/diagnosis_result_screen.dart';
@@ -261,23 +262,114 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // 3. Kuota Diagnosis Card (data nyata)
-                      HomeQuotaCard(
-                        usedQuota: _quotaInfo.remaining,
-                        totalQuota: _quotaInfo.quotaLimit,
-                        isPremium: _quotaInfo.isPremium,
-                        isUnlimited: _quotaInfo.isUnlimited,
-                        onUpgradeTap: () {
-                          Navigator.of(context)
-                              .push(
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const SubscriptionPlansScreen(),
+                      // 3. Kuota Diagnosis Card (hanya tampil saat sudah login; jika tamu, tampilkan ajakan login)
+                      if (isLoggedIn)
+                        HomeQuotaCard(
+                          usedQuota: _quotaInfo.remaining,
+                          totalQuota: _quotaInfo.quotaLimit,
+                          isPremium: _quotaInfo.isPremium,
+                          isUnlimited: _quotaInfo.isUnlimited,
+                          onUpgradeTap: () {
+                            Navigator.of(context)
+                                .push(
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const SubscriptionPlansScreen(),
+                                  ),
+                                )
+                                .then((_) => _loadUserScopedData());
+                          },
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE8EEE9)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFE0F2E4),
+                                  shape: BoxShape.circle,
                                 ),
-                              )
-                              .then((_) => _loadUserScopedData());
-                        },
-                      ),
+                                child: const Icon(
+                                  Icons.lock_outline,
+                                  size: 20,
+                                  color: Color(0xFF125238),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Masuk untuk Mendiagnosis',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF101F16),
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Login agar bisa menganalisis tanaman dan menyimpan riwayat.',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: Color(0xFF5C6B60),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              OutlinedButton(
+                                onPressed: () {
+                                  Navigator.of(context)
+                                      .push<bool>(
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const LoginScreen(),
+                                        ),
+                                      )
+                                      .then((loggedIn) {
+                                        if (loggedIn == true) {
+                                          _loadUserScopedData();
+                                        }
+                                      });
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  side: const BorderSide(
+                                    color: Color(0xFF125238),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Masuk',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF125238),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 20),
 
                       // 4. Produk Rekomendasi Nyata dari Database

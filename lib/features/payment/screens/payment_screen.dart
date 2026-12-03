@@ -606,7 +606,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   if (payment.paymentUrl != null &&
                       payment.paymentUrl!.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    if (payment.paymentMethod == 'qris')
+                    if (payment.isQrPayment)
                       Column(
                         children: [
                           Center(
@@ -696,8 +696,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   Text(
                     payment.paymentMethod == 'qris'
                         ? 'Pindai kode QR di atas menggunakan aplikasi e-wallet atau mobile banking yang mendukung QRIS, lalu tekan "Cek Status Pembayaran".'
-                        : payment.paymentMethod == 'bca_va'
-                        ? 'Lakukan transfer melalui m-Banking, ATM, atau Internet Banking BCA ke nomor Virtual Account di atas sebelum batas waktu berakhir, lalu tekan "Cek Status Pembayaran".'
+                        : payment.paymentMethod == 'gopay'
+                        ? 'Pindai kode QR di atas menggunakan aplikasi Gojek/GoPay, lalu tekan "Cek Status Pembayaran".'
+                        : payment.isVaPayment
+                        ? 'Lakukan transfer melalui m-Banking, ATM, atau Internet Banking ke nomor ${payment.methodLabel} di atas sebelum batas waktu berakhir, lalu tekan "Cek Status Pembayaran".'
                         : 'Selesaikan pembayaran melalui tautan di atas sebelum batas waktu berakhir, lalu tekan "Cek Status Pembayaran".',
                     style: const TextStyle(
                       fontSize: 12,

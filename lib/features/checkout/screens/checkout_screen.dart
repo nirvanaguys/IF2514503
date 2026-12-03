@@ -6,6 +6,7 @@ import '../../auth/services/auth_service.dart';
 import '../../cart/services/cart_service.dart';
 import '../../orders/screens/orders_screen.dart';
 import '../../payment/screens/payment_screen.dart';
+import '../../payment/widgets/payment_method_selector.dart';
 import '../models/address_model.dart';
 import '../services/address_service.dart';
 import '../services/checkout_service.dart';
@@ -27,7 +28,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   AddressModel? _selectedAddress;
   bool _isLoading = false;
   bool _isCreatingOrder = false;
-  String _selectedPaymentMethod = 'BCA Virtual Account';
+  String _selectedPaymentMethod = 'bca_va';
   static const int _shippingCost = 15000;
 
   @override
@@ -367,16 +368,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _buildPaymentOption(
-                          'BCA Virtual Account',
-                          'BCA Virtual Account (Otomatis)',
-                          Icons.account_balance,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildPaymentOption(
-                          'QRIS / GoPay / OVO',
-                          'QRIS (Scan Bebas Biaya)',
-                          Icons.qr_code_2,
+                        PaymentMethodSelector(
+                          selectedCode: _selectedPaymentMethod,
+                          onSelected: (code) {
+                            setState(() => _selectedPaymentMethod = code);
+                          },
                         ),
                       ],
                     ),
@@ -500,50 +496,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                   ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentOption(String value, String title, IconData icon) {
-    final isSelected = _selectedPaymentMethod == value;
-    return InkWell(
-      onTap: () => setState(() => _selectedPaymentMethod = value),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.softGreen : AppTheme.pageBackground,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppTheme.forest : const Color(0xFFE8EEE9),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppTheme.forest : AppTheme.mutedText,
-              size: 22,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 13,
-                  color: const Color(0xFF101F16),
-                ),
-              ),
-            ),
-            Icon(
-              isSelected ? Icons.check_circle : Icons.circle_outlined,
-              color: isSelected ? AppTheme.forest : AppTheme.mutedText,
-              size: 20,
-            ),
-          ],
         ),
       ),
     );

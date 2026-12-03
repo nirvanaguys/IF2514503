@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
+import '../auth/screens/login_screen.dart';
 import '../auth/services/auth_service.dart';
 import '../notifications/screens/notifications_screen.dart';
 import '../subscription/models/subscription_models.dart';
@@ -103,12 +104,24 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
     if (mounted) setState(() => _quotaInfo = info);
   }
 
+  Future<void> _promptLoginForDiagnosis() async {
+    _showMessage(
+      'Silakan masuk ke akun terlebih dahulu untuk melakukan diagnosis tanaman.',
+    );
+    final loggedIn = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (context) => const LoginScreen()));
+    if (loggedIn == true && mounted) {
+      await _loadQuota();
+    }
+  }
+
   Future<void> _handleAnalyze() async {
     if (_isAnalyzing || _selectedImage == null) return;
 
     final user = _authService.currentUser;
     if (user == null) {
-      _showMessage('Silakan masuk ke akun Anda untuk mendiagnosis tanaman.');
+      await _promptLoginForDiagnosis();
       return;
     }
 
@@ -143,6 +156,10 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_authService.currentUser == null) {
+      await _promptLoginForDiagnosis();
+      return;
+    }
     if (_isPickingImage) return;
     setState(() => _isPickingImage = true);
 
@@ -207,22 +224,100 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                       currentStep: _selectedImage != null ? 2 : 1,
                     ),
                     const SizedBox(height: 16),
-                    DiagnosisQuotaBanner(
-                      remainingQuota: _quotaInfo.remaining,
-                      totalQuota: _quotaInfo.quotaLimit,
-                      isPremium: _quotaInfo.isPremium,
-                      isUnlimited: _quotaInfo.isUnlimited,
-                      onUpgradeTap: () {
-                        Navigator.of(context)
-                            .push(
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const SubscriptionPlansScreen(),
+                    if (!_authService.isAuthenticated)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0F2E4),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFF125238)
+                                .withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(21),
                               ),
-                            )
-                            .then((_) => _loadQuota());
-                      },
-                    ),
+                              child: const Icon(
+                                Icons.lock_outline,
+                                color: Color(0xFF125238),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Masuk untuk Mendiagnosis',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF143D2A),
+                                    ),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    'Login ke akun Anda untuk mengambil foto dan menjalankan diagnosis tanaman.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF5C6B60),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: _promptLoginForDiagnosis,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF125238),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: const Text(
+                                'Masuk',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      DiagnosisQuotaBanner(
+                        remainingQuota: _quotaInfo.remaining,
+                        totalQuota: _quotaInfo.quotaLimit,
+                        isPremium: _quotaInfo.isPremium,
+                        isUnlimited: _quotaInfo.isUnlimited,
+                        onUpgradeTap: () {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const SubscriptionPlansScreen(),
+                                ),
+                              )
+                              .then((_) => _loadQuota());
+                        },
+                      ),
                     const SizedBox(height: 20),
                     CategoryChipsSelector(
                       categories: _categories,

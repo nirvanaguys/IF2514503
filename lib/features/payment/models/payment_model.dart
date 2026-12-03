@@ -39,6 +39,8 @@ class PaymentModel {
 
   bool get isPending => status == 'pending';
   bool get isPaid => status == 'paid';
+  bool get isQrPayment => paymentMethod == 'qris' || paymentMethod == 'gopay';
+  bool get isVaPayment => paymentMethod.endsWith('_va');
   bool get isTerminalFailure =>
       status == 'failed' || status == 'expired' || status == 'cancelled';
 
@@ -65,10 +67,18 @@ class PaymentModel {
     switch (paymentMethod) {
       case 'bca_va':
         return 'BCA Virtual Account';
+      case 'bni_va':
+        return 'BNI Virtual Account';
+      case 'bri_va':
+        return 'BRI Virtual Account';
+      case 'permata_va':
+        return 'Permata Virtual Account';
       case 'qris':
         return 'QRIS';
+      case 'gopay':
+        return 'GoPay';
       case 'snap':
-        return 'Pembayaran Instan';
+        return 'Kartu / E-Wallet Lainnya';
       default:
         return paymentMethod;
     }

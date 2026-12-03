@@ -15,6 +15,7 @@ import 'package:daunku_app/features/orders/screens/order_detail_screen.dart';
 import 'package:daunku_app/features/payment/models/payment_model.dart';
 import 'package:daunku_app/features/payment/screens/payment_screen.dart';
 import 'package:daunku_app/features/payment/services/payment_service.dart';
+import 'package:daunku_app/features/payment/widgets/payment_method_selector.dart';
 import 'package:daunku_app/features/profile/screens/account_settings_screen.dart';
 import 'package:daunku_app/features/profile/screens/delete_account_screen.dart';
 import 'package:daunku_app/features/profile/screens/help_faq_screen.dart';
@@ -150,12 +151,25 @@ void main() {
       expect(payment.isPending, isTrue);
     });
 
-    test('PaymentService.resolveGatewayMethod maps UI labels correctly', () {
+    test('PaymentService.resolveGatewayMethod maps all 7 payment methods correctly', () {
       expect(
         PaymentService.resolveGatewayMethod('BCA Virtual Account'),
         'bca_va',
       );
+      expect(
+        PaymentService.resolveGatewayMethod('BNI Virtual Account'),
+        'bni_va',
+      );
+      expect(
+        PaymentService.resolveGatewayMethod('BRI Virtual Account'),
+        'bri_va',
+      );
+      expect(
+        PaymentService.resolveGatewayMethod('Permata Virtual Account'),
+        'permata_va',
+      );
       expect(PaymentService.resolveGatewayMethod('QRIS / GoPay / OVO'), 'qris');
+      expect(PaymentService.resolveGatewayMethod('gopay'), 'gopay');
       expect(PaymentService.resolveGatewayMethod('Midtrans Snap'), 'snap');
     });
 
@@ -512,6 +526,66 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Pesanan Diterima (Selesai)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'DiagnosisScreen redirects guest user to LoginScreen when tapping photo picker',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 2400);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(const MaterialApp(home: DiagnosisScreen()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Masuk untuk Mendiagnosis'), findsOneWidget);
+        expect(find.textContaining('diagnosis tersedia'), findsNothing);
+
+        await tester.ensureVisible(find.text('Ambil Foto Langsung'));
+        await tester.tap(find.text('Ambil Foto Langsung'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Selamat Datang Kembali'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PaymentMethodSelector displays 7 payment methods and updates selection',
+      (tester) async {
+        String selected = 'bca_va';
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    return PaymentMethodSelector(
+                      selectedCode: selected,
+                      onSelected: (code) => setState(() => selected = code),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('BCA Virtual Account'), findsOneWidget);
+        expect(find.text('BNI Virtual Account'), findsOneWidget);
+        expect(find.text('BRI Virtual Account'), findsOneWidget);
+        expect(find.text('Permata Virtual Account'), findsOneWidget);
+        expect(find.text('QRIS'), findsOneWidget);
+        expect(find.text('GoPay'), findsOneWidget);
+        expect(find.text('Kartu / E-Wallet Lainnya'), findsOneWidget);
+
+        await tester.tap(find.text('BNI Virtual Account'));
+        await tester.pump();
+        expect(selected, 'bni_va');
       },
     );
   });

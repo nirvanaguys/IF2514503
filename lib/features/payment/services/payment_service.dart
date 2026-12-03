@@ -24,11 +24,19 @@ class PaymentService {
     }
   }
 
-  /// Memetakan label metode UI ke kode metode gateway.
+  /// Memetakan label/kode metode UI ke kode metode gateway.
   static String resolveGatewayMethod(String uiMethod) {
     final lower = uiMethod.toLowerCase();
+    if (lower.contains('bni')) return 'bni_va';
+    if (lower.contains('bri')) return 'bri_va';
+    if (lower.contains('permata')) return 'permata_va';
     if (lower.contains('qris')) return 'qris';
-    if (lower.contains('snap')) return 'snap';
+    if (lower.contains('gopay')) return 'gopay';
+    if (lower.contains('snap') ||
+        lower.contains('kartu') ||
+        lower.contains('lainnya')) {
+      return 'snap';
+    }
     return 'bca_va';
   }
 

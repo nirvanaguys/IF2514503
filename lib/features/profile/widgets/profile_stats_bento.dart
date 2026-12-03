@@ -9,6 +9,7 @@ class ProfileStatsBento extends StatelessWidget {
     required this.activeOrders,
     required this.remainingQuota,
     required this.totalQuota,
+    this.isLoggedIn = true,
     this.isPremium = false,
     this.isUnlimited = false,
     this.onDiagnosisStatsTap,
@@ -20,6 +21,7 @@ class ProfileStatsBento extends StatelessWidget {
   final int activeOrders;
   final int remainingQuota;
   final int totalQuota;
+  final bool isLoggedIn;
   final bool isPremium;
   final bool isUnlimited;
   final VoidCallback? onDiagnosisStatsTap;
@@ -49,7 +51,14 @@ class ProfileStatsBento extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: isUnlimited
+          child: !isLoggedIn
+              ? _StatCard(
+                  value: '-',
+                  valueColor: AppTheme.mutedText,
+                  label: 'Sisa Kuota',
+                  onTap: onQuotaStatsTap,
+                )
+              : isUnlimited
               ? _StatCard(
                   value: 'Ultra',
                   valueColor: const Color(0xFF865600),
