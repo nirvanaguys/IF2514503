@@ -165,6 +165,84 @@ class PaymentService {
     }
   }
 
+  /// Mengajukan pengembalian dana (refund) untuk pesanan berbayar.
+  /// Mengembalikan map `{'status': 'refunded'|'refund_requested', 'message': ...}`.
+  Future<Map<String, String>> requestOrderRefund({
+    required String userId,
+    required String orderId,
+    required int amount,
+    required String reason,
+  }) async {
+    final cleanReason = reason.trim();
+    if (cleanReason.length < 5) {
+      throw const ValidationException(
+        'Alasan pengembalian dana minimal 5 karakter.',
+      );
+    }
+
+    final client = _client;
+    if (client == null) {
+      throw const NetworkException('Supabase belum terhubung.');
+    }
+
+    try {
+      final response = await client.functions.invoke(
+        'request-refund',
+        body: {'order_id': orderId, 'reason': cleanReason},
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['status'] != null) {
+        return {
+          'status': data['status'].toString(),
+          'message':
+              data['message']?.toString() ??
+              'Pengajuan pengembalian dana berhasil dikirim.',
+        };
+      }
+    } on supa.FunctionException catch (e) {
+      debugPrint('FunctionException request-refund: ${e.status} ${e.details}');
+      final details = e.details;
+      if (e.status != 404 && details is Map && details['error'] != null) {
+        throw AppException(details['error'].toString());
+      }
+      // Jika Edge Function request-refund belum di-deploy (404), catat ke tabel refund_requests
+    } catch (e) {
+      if (e is AppException) rethrow;
+      debugPrint('Notice request-refund invoke fallback: $e');
+    }
+
+    // Fallback aman: simpan pengajuan ke tabel refund_requests untuk ditinjau admin
+    try {
+      await client.from('refund_requests').insert({
+        'order_id': orderId,
+        'user_id': userId,
+        'amount': amount,
+        'reason': cleanReason,
+        'status': 'pending_review',
+      });
+
+      await client
+          .from('orders')
+          .update({
+            'status': 'refund_requested',
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId)
+          .eq('buyer_id', userId);
+
+      return {
+        'status': 'refund_requested',
+        'message':
+            'Pengajuan refund berhasil dicatat dan sedang ditinjau oleh admin.',
+      };
+    } catch (e) {
+      debugPrint('Notice fallback refund_requests: $e');
+      throw const DatabaseException(
+        'Gagal mengajukan refund. Pastikan migrasi 17 sudah dijalankan di Supabase.',
+      );
+    }
+  }
+
   /// Mengambil catatan pembayaran terbaru untuk suatu pesanan dari tabel `payments`.
   Future<PaymentModel?> fetchLatestPaymentForOrder(String orderId) async {
     final client = _client;

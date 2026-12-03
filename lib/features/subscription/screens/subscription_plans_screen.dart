@@ -24,6 +24,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
   UserSubscriptionModel? _activeSub;
   QuotaInfo _quotaInfo = QuotaInfo.freeDefault;
   bool _isLoading = false;
+  bool _isCancelling = false;
 
   @override
   void initState() {
@@ -221,6 +222,54 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
     _loadData();
   }
 
+  Future<void> _handleCancelSubscription() async {
+    final activeSub = _activeSub;
+    final user = _authService.currentUser;
+    if (activeSub == null || user == null || _isCancelling) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Batalkan Langganan?'),
+        content: const Text(
+          'Langganan paket aktif Anda akan dihentikan dan kuota diagnosis akan kembali ke Paket Gratis (10 diagnosis/bulan). Lanjutkan?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Kembali'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isCancelling = true);
+    final ok = await _subscriptionService.cancelSubscription(
+      userId: user.id,
+      subscriptionId: activeSub.id,
+    );
+    if (!mounted) return;
+
+    setState(() => _isCancelling = false);
+    if (ok) {
+      _showMessage('Langganan paket berhasil dibatalkan.');
+      await _loadData();
+    } else {
+      _showMessage('Gagal membatalkan langganan. Silakan coba lagi.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -332,6 +381,51 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                             ),
                           ],
                         ),
+                        if (_activeSub != null) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: _isCancelling
+                                  ? null
+                                  : _handleCancelSubscription,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFC62828),
+                                side: const BorderSide(
+                                  color: Color(0xFFC62828),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: _isCancelling
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFFC62828),
+                                      ),
+                                    )
+                                  : const Icon(Icons.cancel_outlined, size: 16),
+                              label: Text(
+                                _isCancelling
+                                    ? 'Membatalkan...'
+                                    : 'Batalkan Langganan',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         if (!_quotaInfo.isPremium) ...[
                           const SizedBox(height: 12),
                           ClipRRect(

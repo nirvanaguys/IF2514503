@@ -588,5 +588,59 @@ void main() {
         expect(selected, 'bni_va');
       },
     );
+
+    testWidgets(
+      'OrderDetailScreen shows Ajukan Refund button when status is paid',
+      (tester) async {
+        final order = OrderModel(
+          id: 'ord-paid-1',
+          buyerId: 'u-1',
+          status: 'paid',
+          subtotal: 35000,
+          shippingCost: 15000,
+          total: 50000,
+          shippingAddressSnapshot: const {
+            'recipient_name': 'Budi',
+            'phone': '08123456789',
+            'address_line': 'Jl. Mawar No. 1',
+            'city': 'Bandung',
+            'province': 'Jawa Barat',
+          },
+          createdAt: DateTime(2026, 12, 1),
+          items: const [
+            OrderItemModel(
+              id: 'oi-1',
+              orderId: 'ord-paid-1',
+              productId: 'prod-1',
+              sellerId: 's-1',
+              productName: 'Pupuk Organik 500ml',
+              unitPrice: 35000,
+              quantity: 1,
+              lineTotal: 35000,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: OrderDetailScreen(order: order)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ajukan Refund / Pembatalan'), findsOneWidget);
+      },
+    );
+
+    test('PaymentService.requestOrderRefund rejects short reason', () {
+      final service = PaymentService();
+      expect(
+        () => service.requestOrderRefund(
+          userId: 'u-1',
+          orderId: 'ord-1',
+          amount: 50000,
+          reason: 'abc',
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+    });
   });
 }

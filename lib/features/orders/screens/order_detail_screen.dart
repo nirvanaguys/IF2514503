@@ -5,6 +5,7 @@ import '../../auth/services/auth_service.dart';
 import '../../marketplace/screens/add_review_screen.dart';
 import '../../marketplace/services/review_service.dart';
 import '../../payment/screens/payment_screen.dart';
+import '../../payment/services/payment_service.dart';
 import '../models/order_model.dart';
 import '../services/order_service.dart';
 
@@ -22,8 +23,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _orderService = OrderService();
   final _authService = AuthService();
   final _reviewService = ReviewService();
+  final _paymentService = PaymentService();
   bool _isCancelling = false;
   bool _isCompleting = false;
+  bool _isRequestingRefund = false;
   Set<String> _reviewedProductIds = {};
 
   @override
@@ -181,6 +184,102 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
 
     setState(() => _isCompleting = false);
+  }
+
+  Future<void> _handleRequestRefund() async {
+    if (_isRequestingRefund) return;
+
+    final user = _authService.currentUser;
+    if (user == null) {
+      _showMessage('Silakan masuk ke akun Anda terlebih dahulu.');
+      return;
+    }
+
+    final reasonController = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Ajukan Pengembalian Dana'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tuliskan alasan pengajuan pembatalan & refund untuk pesanan ini:',
+              style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Contoh: Salah memilih produk atau alamat pengiriman',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(null),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () =>
+                Navigator.of(ctx).pop(reasonController.text.trim()),
+            child: const Text('Kirim Pengajuan'),
+          ),
+        ],
+      ),
+    );
+    reasonController.dispose();
+
+    if (reason == null || !mounted) return;
+    if (reason.length < 5) {
+      _showMessage('Alasan pengembalian dana minimal 5 karakter.');
+      return;
+    }
+
+    setState(() => _isRequestingRefund = true);
+    try {
+      final result = await _paymentService.requestOrderRefund(
+        userId: user.id,
+        orderId: _order.id,
+        amount: _order.total,
+        reason: reason,
+      );
+      if (!mounted) return;
+
+      final nextStatus = result['status'] ?? 'refund_requested';
+      setState(() {
+        _order = OrderModel(
+          id: _order.id,
+          buyerId: _order.buyerId,
+          status: nextStatus,
+          subtotal: _order.subtotal,
+          shippingCost: _order.shippingCost,
+          total: _order.total,
+          shippingAddressSnapshot: _order.shippingAddressSnapshot,
+          paymentProvider: _order.paymentProvider,
+          paymentReference: _order.paymentReference,
+          createdAt: _order.createdAt,
+          items: _order.items,
+        );
+      });
+      _showMessage(result['message'] ?? 'Pengajuan refund berhasil dikirim.');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(e.toString());
+    } finally {
+      if (mounted) setState(() => _isRequestingRefund = false);
+    }
   }
 
   @override
@@ -457,6 +556,73 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // Info Pengajuan Refund Sedang Ditinjau
+            if (_order.status == 'refund_requested') ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF9A6700).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.hourglass_top, color: Color(0xFF9A6700)),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Pengajuan pengembalian dana sedang ditinjau. Anda akan menerima notifikasi setelah proses selesai.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFF664000),
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // Tombol Ajukan Refund (khusus status paid / processing sebelum dikirim)
+            if (_order.status == 'paid' || _order.status == 'processing') ...[
+              OutlinedButton.icon(
+                onPressed: _isRequestingRefund ? null : _handleRequestRefund,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFC62828),
+                  side: const BorderSide(color: Color(0xFFC62828)),
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: _isRequestingRefund
+                    ? const SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFFC62828),
+                        ),
+                      )
+                    : const Icon(Icons.currency_exchange_outlined, size: 20),
+                label: Text(
+                  _isRequestingRefund
+                      ? 'Mengirim Pengajuan...'
+                      : 'Ajukan Refund / Pembatalan',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Tombol Konfirmasi Pesanan Diterima (khusus status shipped)
             if (_order.status == 'shipped') ...[

@@ -169,4 +169,47 @@ class SubscriptionService {
       );
     }
   }
+
+  /// Membatalkan langganan aktif pengguna (kuota akan kembali ke paket gratis).
+  Future<bool> cancelSubscription({
+    required String userId,
+    required String subscriptionId,
+  }) async {
+    final client = _client;
+    if (client == null || userId.isEmpty || subscriptionId.isEmpty) {
+      return false;
+    }
+
+    try {
+      final nowIso = DateTime.now().toIso8601String();
+      final updated = await client
+          .from('user_subscriptions')
+          .update({'status': 'cancelled', 'updated_at': nowIso})
+          .eq('id', subscriptionId)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .select('id')
+          .maybeSingle();
+
+      if (updated == null) return false;
+
+      // Catat notifikasi in-app untuk pengguna
+      try {
+        await client.from('notifications').insert({
+          'user_id': userId,
+          'type': 'subscription',
+          'title': 'Langganan Dibatalkan',
+          'body': 'Langganan paket Anda telah dibatalkan. Kuota diagnosis kini kembali ke Paket Gratis.',
+          'reference_id': subscriptionId,
+        });
+      } catch (notifErr) {
+        debugPrint('Notice cancelSubscription notification: $notifErr');
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('Notice cancelSubscription: $e');
+      return false;
+    }
+  }
 }

@@ -101,6 +101,8 @@ class OrderModel {
         return 'Pembayaran Gagal';
       case 'expired':
         return 'Kedaluwarsa';
+      case 'refund_requested':
+        return 'Pengajuan Refund';
       case 'refunded':
         return 'Dana Dikembalikan';
       default:
