@@ -13,20 +13,28 @@ Mengacu pada [DaunKu_Rancangan_Modularisasi.md](DaunKu_Rancangan_Modularisasi.md
 | **Fondasi & Modularisasi** | `F01`, Arsitektur Modular, Branding | **Selesai** | Pemisahan per fitur (`screens/`, `widgets/`, `models/`, `services/`), tema global Plus Jakarta Sans (`#125238`, `#F7F9F6`), logo resmi DaunKu di header 4 tab & adaptive launcher icon Android, serta `SafeArea` navigasi sistem bawah. |
 | **Autentikasi & Profil** | `F02`, `F03`, `KF-01`, `KF-02` | **Selesai** | Registrasi, login, logout, edit profil, upload foto profil ke bucket `avatars`, sinkronisasi avatar ke header seluruh tab, serta tampilan mode pengunjung yang jujur saat belum login. |
 | **Beranda** | Halaman Utama | **Selesai** | Sapaan pengguna dinamis, cuaca dari Open-Meteo, tips perawatan harian (`daily_care_tips`), ringkasan kuota (`Gratis`, `Pro`, `Ultra`), diagnosis terbaru, dan carousel produk rekomendasi dari Supabase. |
-| **Marketplace & Wishlist** | `F04`–`F06`, `KF-07`, `KF-08` | **Selesai** | Katalog produk Supabase, pencarian, filter kategori, pengurutan, detail produk, wishlist, ulasan produk (`KF-12`), dan pelaporan produk. |
-| **Keranjang, Checkout & Pesanan** | `F07`–`F09`, `KF-09`–`KF-11` | **Selesai** | Isolasi keranjang tamu vs pengguna login (`CartService.syncWithAuth`), manajemen alamat pengiriman, validasi harga/stok di server, pengurangan stok atomik (`decrement_stock`), pembatalan pesanan `pending_payment`, konfirmasi **Pesanan Diterima (Selesai)** oleh pembeli (`shipped` → `delivered`), serta ulasan setelah selesai. |
-| **Pembayaran Midtrans** | `F10`, `KF-10` | **Selesai** | Integrasi **BCA Virtual Account**, **QRIS**, dan **Pembayaran Instan** melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`), verifikasi status server/webhook, tampilan VA satu baris, QRIS siap pakai, dan UI bersih tanpa label `Sandbox`/`Demo`. |
+| **Marketplace & Wishlist** | `F04`–`F06`, `KF-07`, `KF-08` | **Selesai** | Katalog produk Supabase, pencarian, filter kategori, pengurutan, detail produk dengan tombol **Beli Sekarang** (langsung ke checkout) maupun tambah ke keranjang, wishlist, ulasan produk (`KF-12`), pelaporan produk, serta UI bersih tanpa notifikasi SnackBar mengambang untuk aksi yang sudah terintegrasi penuh. |
+| **Keranjang, Checkout & Pesanan** | `F07`–`F09`, `KF-09`–`KF-11` | **Selesai** | Isolasi keranjang tamu vs pengguna login (`CartService.syncWithAuth`), manajemen alamat pengiriman, validasi harga/stok di server, pengurangan stok atomik (`decrement_stock`), pembatalan pesanan `pending_payment`, pengajuan refund (`request-refund`), konfirmasi **Pesanan Diterima (Selesai)** oleh pembeli (`shipped` → `delivered`), serta ulasan setelah selesai. |
+| **Pembayaran Midtrans** | `F10`, `KF-10` | **Selesai** | Integrasi 6 metode pembayaran aktif (**BCA VA**, **BNI VA**, **BRI VA**, **Permata VA**, **QRIS**, dan **GoPay**) tanpa opsi pembayaran kartu melalui Supabase Edge Functions (`create-payment`, `payment-webhook`, `check-payment-status`, `request-refund`), verifikasi status server/webhook, dan pencatatan notifikasi pembayaran berhasil otomatis ke dalam aplikasi. |
 | **Penjual & Moderasi Admin** | `F11`–`F13`, `KF-13`–`KF-17`, `KF-20`–`KF-21` | **Selesai** | Registrasi penjual, dashboard toko, CRUD produk, manajemen pesanan masuk (`paid` → `processing` → `shipped`), serta dashboard moderasi laporan produk dan transaksi untuk admin. |
-| **Kuota & Langganan** | `KF-18`, `KF-19` | **Selesai** | Pengecekan kuota diagnosis (`get_quota_info`), paket **Pro Bulanan (`PRO`)** dan **Ultra Tahunan (`ULTRA`)** tanpa angka `999` pada tampilan kuota, terhubung ke alur pembayaran Edge Function. |
-| **Notifikasi & Pengingat** | `F16` | **Selesai** | Daftar notifikasi dengan indikator unread dinamis pada header seluruh tab, serta pengingat jadwal perawatan tanaman (`care_reminders`). |
+| **Kuota & Langganan** | `KF-18`, `KF-19` | **Selesai** | Pengecekan kuota diagnosis (`get_quota_info`), paket **Pro Bulanan (`PRO`)** dan **Ultra Tahunan (`ULTRA`)** tanpa angka `999` pada tampilan kuota, fitur pembatalan langganan, serta terhubung ke alur pembayaran Edge Function. |
+| **Notifikasi & Pengingat** | `F16` | **Selesai** | Daftar notifikasi dengan indikator unread dinamis pada header seluruh tab, notifikasi otomatis saat pembayaran berhasil atau status pesanan diperbarui, serta pengingat jadwal perawatan tanaman (`care_reminders`). |
 | **Bantuan, Pengaturan & Hapus Akun** | `F17`, `UC-020` | **Selesai** | Halaman Bantuan & FAQ dengan pencarian/kategori, pengaturan preferensi notifikasi, dan alur penghapusan akun teraudit. |
-| **Diagnosis Tanaman** | `F14`–`F15`, `KF-03`–`KF-06` | **Fondasi Selesai (AI Ditunda)** | Pengambilan foto kamera/galeri, upload gambar ke storage `diagnosis`, pencatatan kuota, riwayat diagnosis (`diagnosis_history`), dan fitur **hapus riwayat diagnosis** (satuan & hapus semua). *Model/API AI sungguhan belum diintegrasikan; halaman hasil jujur menampilkan status AI belum terhubung.* |
+| **Diagnosis Tanaman** | `F14`–`F15`, `KF-03`–`KF-06` | **Terintegrasi AI** | Pengambilan foto kamera/galeri (dengan guard login), upload gambar ke storage `diagnosis`, analisis ke backend **DaunKu AI** (`POST /predict`), pencatatan kuota, riwayat diagnosis (`diagnosis_history`), fitur hapus riwayat diagnosis (satuan & hapus semua), serta pesan hasil sederhana dan mudah dipahami saat tanaman belum dapat dikenali dengan yakin. |
+
+---
+
+### Pembaruan Terbaru
+- **Notifikasi Pembayaran Berhasil:** Menambahkan `ensurePaymentSuccessNotification` pada `NotificationService`, sinkronisasi di `PaymentScreen`, serta pencatatan notifikasi di Edge Function `check-payment-status` agar pembayaran berstatus `paid` selalu memunculkan notifikasi di aplikasi dan memperbarui badge lonceng.
+- **Beli Langsung di Marketplace:** Menambahkan tombol **Beli Sekarang** pada `ProductDetailScreen` untuk langsung membawa pengguna ke `CheckoutScreen` tanpa harus keluar ke halaman keranjang terlebih dahulu.
+- **Penghapusan Pembayaran Kartu:** Menghapus opsi **Kartu / E-Wallet Lainnya (`snap`)** dari `PaymentMethodSelector` sehingga pilihan berfokus pada VA (BCA, BNI, BRI, Permata), QRIS, dan GoPay.
+- **UI Lebih Bersih:** Menghapus SnackBar mengambang yang berlebihan pada aksi Marketplace, Detail Produk, Keranjang, dan Cek Status Pembayaran.
+- **Penyederhanaan Pesan Analisis:** Menyederhanakan ringkasan hasil diagnosis saat status `SPECIES_UNCERTAIN` agar ringkas dan fokus pada panduan pengambilan foto ulang.
 
 ---
 
 ### Tahap Lanjutan (Setelah DaunKu V1)
-- Integrasi model/API AI diagnosis penyakit tanaman yang sesungguhnya pada `DiagnosisService._callAiService`.
-- Konfigurasi kunci produksi Midtrans (`MIDTRANS_IS_PRODUCTION=true`) apabila aplikasi siap dirilis ke publik.
+- Konfigurasi kunci produksi Midtrans (`MIDTRANS_IS_PRODUCTION=true`) dan URL produksi API DaunKu AI (`DAUNKU_AI_BASE_URL`) apabila aplikasi siap dirilis ke publik.
 
 ---
 
@@ -40,7 +48,7 @@ lib/
 ├── app.dart              # Konfigurasi MaterialApp & SafeArea navigasi bawah
 ├── main.dart             # Entry point, inisialisasi Supabase & SystemUiOverlayStyle
 ├── core/
-│   ├── config/           # Konfigurasi Supabase
+│   ├── config/           # Konfigurasi Supabase & DaunKu AI (ai_config.dart)
 │   ├── errors/           # Penanganan exception aplikasi
 │   ├── theme/            # Tema global DaunKu (#125238, #F7F9F6)
 │   └── widgets/          # DaunKuLogoBadge & UserAvatarBadge
@@ -61,10 +69,10 @@ lib/
     └── subscription/
 
 supabase/
-├── functions/            # create-payment, payment-webhook, check-payment-status
-└── migrations/           # 01_initial_schema.sql s.d. 16_polish_subscriptions_and_buyer_complete_order.sql
+├── functions/            # create-payment, payment-webhook, check-payment-status, request-refund
+└── migrations/           # 01_initial_schema.sql s.d. 17_refund_requests_and_cancel_subscription.sql
 
-test/                     # 7 file unit & widget test (53 test cases)
+test/                     # 8 file unit & widget test (61 test cases)
 ```
 
 ---
@@ -72,14 +80,13 @@ test/                     # 7 file unit & widget test (53 test cases)
 ## Menjalankan & Memverifikasi Proyek
 
 ### 1. Setup Database & Edge Functions (Supabase)
-1. Jalankan seluruh skrip migrasi secara berurutan pada **Supabase Dashboard → SQL Editor** mulai dari `01_initial_schema.sql` hingga `16_polish_subscriptions_and_buyer_complete_order.sql`.
-2. Deploy Edge Functions pada folder `supabase/functions/` (`create-payment`, `payment-webhook`, `check-payment-status`) dan atur secret `MIDTRANS_SERVER_KEY` (Sandbox) serta `MIDTRANS_IS_PRODUCTION=false`.
+1. Jalankan seluruh skrip migrasi secara berurutan pada **Supabase Dashboard → SQL Editor** mulai dari `01_initial_schema.sql` hingga `17_refund_requests_and_cancel_subscription.sql`.
+2. Deploy Edge Functions pada folder `supabase/functions/` (`create-payment`, `payment-webhook`, `check-payment-status`, `request-refund`) dan atur secret `MIDTRANS_SERVER_KEY` (Sandbox) serta `MIDTRANS_IS_PRODUCTION=false`.
 
 ### 2. Pengujian Pembayaran (Midtrans Sandbox Simulator)
 Untuk menguji transaksi berhasil tanpa menggunakan saldo/rekening asli:
-- **BCA Virtual Account:** salin nomor VA dari aplikasi, lalu uji di `https://simulator.sandbox.midtrans.com/bca/va/index` (`Inquire` → `Pay`).
-- **QRIS:** tekan **Salin Tautan QR** dari aplikasi, lalu uji di `https://simulator.sandbox.midtrans.com/v2/qris/index` (`Scan QR` → `Pay`).
-- Kembali ke aplikasi dan tekan **Cek Status Pembayaran** (atau tunggu webhook otomatis).
+- Buka `https://simulator.sandbox.midtrans.com/`, lalu pilih menu simulator sesuai metode pembayaran yang dipilih di aplikasi (**Virtual Account** atau **QRIS / GoPay**).
+- Salin nomor VA atau tautan/kode QR dari aplikasi, selesaikan simulasi pembayaran, lalu kembali ke aplikasi dan tekan **Cek Status Pembayaran** (atau tunggu webhook otomatis).
 
 ### 3. Menjalankan Aplikasi & Pengujian Lokal
 
@@ -97,7 +104,7 @@ flutter test
 flutter run --release
 ```
 
-### Status Verifikasi DaunKu V1
+### Status Verifikasi Terbaru
 - `flutter analyze`: **No issues found!**
-- `flutter test`: **53/53 tests passed**
+- `flutter test`: **61/61 tests passed**
 - Perangkat Android (`--release`): logo launcher & header DaunKu aktif, navigasi bawah aman dari bar sistem Android, dan seluruh alur utama (Auth, Profil, Beranda, Marketplace, Checkout, Pembayaran, Pesanan, Diagnosis & Riwayat) telah diuji.
