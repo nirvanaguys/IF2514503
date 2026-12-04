@@ -581,7 +581,7 @@ void main() {
         expect(find.text('Permata Virtual Account'), findsOneWidget);
         expect(find.text('QRIS'), findsOneWidget);
         expect(find.text('GoPay'), findsOneWidget);
-        expect(find.text('Kartu / E-Wallet Lainnya'), findsOneWidget);
+        expect(find.text('Kartu / E-Wallet Lainnya'), findsNothing);
 
         await tester.tap(find.text('BNI Virtual Account'));
         await tester.pump();

@@ -279,24 +279,30 @@ class DiagnosisService {
     final symptoms = care?['visual_symptoms'] as String?;
     final warning = care?['similarity_warning'] as String?;
 
-    if (title != null && title.isNotEmpty) {
-      summaryParts.add(title);
-    }
-    if (condLabel != null && condLabel.isNotEmpty) {
-      final condId = condLabel == 'Healthy' ? 'Sehat' : 'Kurang Sehat';
-      summaryParts.add('Status kondisi daun: $condId.');
-    }
-    if (message != null && message.isNotEmpty) {
-      summaryParts.add(message);
-    }
-    if (symptoms != null && symptoms.isNotEmpty) {
-      summaryParts.add('Gejala visual: $symptoms');
-    }
-    if (warning != null && warning.isNotEmpty) {
-      summaryParts.add('Catatan: $warning');
-    }
-    if (disclaimer != null && disclaimer.isNotEmpty) {
-      summaryParts.add(disclaimer);
+    if (resultState == 'SPECIES_UNCERTAIN') {
+      summaryParts.add(
+        'Tanaman belum dapat dikenali dengan yakin. Pastikan foto daun cukup dekat, fokus, dan memiliki pencahayaan yang terang, lalu coba foto ulang.',
+      );
+    } else {
+      if (title != null && title.isNotEmpty) {
+        summaryParts.add(title);
+      }
+      if (condLabel != null && condLabel.isNotEmpty) {
+        final condId = condLabel == 'Healthy' ? 'Sehat' : 'Kurang Sehat';
+        summaryParts.add('Status kondisi daun: $condId.');
+      }
+      if (message != null && message.isNotEmpty) {
+        summaryParts.add(message);
+      }
+      if (symptoms != null && symptoms.isNotEmpty) {
+        summaryParts.add('Gejala visual: $symptoms');
+      }
+      if (warning != null && warning.isNotEmpty) {
+        summaryParts.add('Catatan: $warning');
+      }
+      if (disclaimer != null && disclaimer.isNotEmpty) {
+        summaryParts.add(disclaimer);
+      }
     }
 
     final recParts = <String>[];

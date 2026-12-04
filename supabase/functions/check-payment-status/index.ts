@@ -183,6 +183,31 @@ Deno.serve(async (req) => {
         .eq("id", payment.subscription_id);
     }
 
+    if (mappedStatus === "paid" && payment.status !== "paid") {
+      const isSubscription = Boolean(payment.subscription_id);
+      const notifType = isSubscription ? "subscription" : "order";
+      const refId = payment.order_id ?? payment.subscription_id ?? payment.id;
+      const { data: existingNotif } = await adminClient
+        .from("notifications")
+        .select("id")
+        .eq("user_id", payment.user_id)
+        .eq("reference_id", refId)
+        .eq("type", notifType)
+        .limit(1);
+
+      if (!existingNotif || existingNotif.length === 0) {
+        await adminClient.from("notifications").insert({
+          user_id: payment.user_id,
+          type: notifType,
+          title: isSubscription ? "Langganan Aktif" : "Pembayaran Berhasil",
+          body: isSubscription
+            ? "Pembayaran langganan Anda berhasil diverifikasi. Paket kini aktif."
+            : "Pembayaran pesanan Anda berhasil diverifikasi dan siap diproses.",
+          reference_id: refId,
+        });
+      }
+    }
+
     return jsonResponse({ payment: updatedPayment ?? payment });
   } catch (err) {
     console.error("check-payment-status error:", err);

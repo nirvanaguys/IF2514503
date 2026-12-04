@@ -96,7 +96,8 @@ void main() {
       expect(find.text('Toko Tani Makmur'), findsOneWidget);
       expect(find.text('Deskripsi Produk'), findsOneWidget);
       expect(find.text('Pupuk super untuk tanaman'), findsOneWidget);
-      expect(find.text('+ Keranjang'), findsOneWidget);
+      expect(find.byIcon(Icons.add_shopping_cart), findsOneWidget);
+      expect(find.text('Beli Sekarang'), findsOneWidget);
     });
   });
 }

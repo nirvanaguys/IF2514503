@@ -54,12 +54,6 @@ const List<PaymentMethodOption> kSupportedPaymentMethods = [
     subtitle: 'Bayar langsung lewat aplikasi atau QR GoPay',
     icon: Icons.account_balance_wallet,
   ),
-  PaymentMethodOption(
-    code: 'snap',
-    title: 'Kartu / E-Wallet Lainnya',
-    subtitle: 'Kartu kredit/debit, ShopeePay, Indomaret & Alfamart',
-    icon: Icons.credit_card,
-  ),
 ];
 
 /// Komponen pilihan metode pembayaran bersama untuk Checkout dan Langganan.

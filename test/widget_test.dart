@@ -40,10 +40,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pupuk Daun NPK Spray 500ml'), findsOneWidget);
 
-      // 5. Test adding to cart
+      // 5. Test adding to cart (tanpa SnackBar mengambang)
       await tester.tap(find.text('+ Keranjang').first);
       await tester.pump();
-      expect(find.textContaining('ditambahkan ke keranjang'), findsOneWidget);
+      expect(find.textContaining('ditambahkan ke keranjang'), findsNothing);
 
       // 6. Switch to Profil (mode pengunjung / belum login)
       await tester.tap(find.text('Profil'));

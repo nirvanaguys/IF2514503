@@ -5,6 +5,7 @@ import '../../auth/services/auth_service.dart';
 import '../../admin/models/admin_models.dart';
 import '../../admin/services/admin_service.dart';
 import '../../cart/services/cart_service.dart';
+import '../../checkout/screens/checkout_screen.dart';
 import '../models/product_model.dart';
 import '../services/wishlist_service.dart';
 import '../widgets/product_reviews_section.dart';
@@ -55,17 +56,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (user != null) {
       if (nextState) {
         await _wishlistService.addToWishlist(user.id, widget.product.id);
-        _showMessage('Produk ditambahkan ke wishlist.');
       } else {
         await _wishlistService.removeFromWishlist(user.id, widget.product.id);
-        _showMessage('Produk dihapus dari wishlist.');
       }
-    } else {
-      _showMessage(
-        nextState
-            ? 'Disimpan sementara. Masuk akun untuk menyimpan permanen.'
-            : 'Dihapus dari wishlist.',
-      );
+    } else if (nextState) {
+      _showMessage('Disimpan sementara. Masuk akun untuk menyimpan permanen.');
     }
   }
 
@@ -84,9 +79,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         quantity: _quantity,
       );
     }
+  }
+
+  Future<void> _handleBuyNow() async {
+    if (widget.product.stock <= 0) {
+      _showMessage('Maaf, stok produk ini sedang habis.');
+      return;
+    }
+
+    await CartService().addToCart(
+      _authService.currentUser?.id,
+      widget.product,
+      quantity: _quantity,
+    );
     if (!mounted) return;
-    _showMessage(
-      '${quantityText.isNotEmpty ? "$quantityText " : ""}"${widget.product.name}" berhasil ditambahkan ke keranjang!',
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CheckoutScreen()),
     );
   }
 
@@ -529,12 +537,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
 
                   // Tombol Tambah ke Keranjang
+                  OutlinedButton(
+                    onPressed: isOutOfStock ? null : _handleAddToCart,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.forest,
+                      side: const BorderSide(color: AppTheme.forest),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Icon(Icons.add_shopping_cart, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Tombol Beli Sekarang (langsung ke Checkout)
                   Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: isOutOfStock ? null : _handleAddToCart,
+                    child: ElevatedButton(
+                      onPressed: isOutOfStock ? null : _handleBuyNow,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.forest,
                         foregroundColor: Colors.white,
@@ -544,9 +570,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                         elevation: 0,
                       ),
-                      icon: const Icon(Icons.add_shopping_cart, size: 20),
-                      label: Text(
-                        isOutOfStock ? 'Stok Habis' : '+ Keranjang',
+                      child: Text(
+                        isOutOfStock ? 'Stok Habis' : 'Beli Sekarang',
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,

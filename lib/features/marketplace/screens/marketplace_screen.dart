@@ -154,10 +154,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   Future<void> _addToCart(ProductModel product) async {
     final user = _authService.currentUser;
     await _cartService.addToCart(user?.id, product);
-    setState(() {});
-    _showMessage(
-      '${product.name} ditambahkan ke keranjang (Total: ${_cartService.cartCountNotifier.value} item)',
-    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _toggleWishlist(String productId) async {
@@ -167,10 +164,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     setState(() {
       if (isCurrentlyWishlisted) {
         _wishlistedIds.remove(productId);
-        _showMessage('Dihapus dari wishlist.');
       } else {
         _wishlistedIds.add(productId);
-        _showMessage('Disimpan ke wishlist.');
       }
     });
 
@@ -275,7 +270,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                       : 'Terpopuler';
                                 });
                                 _loadProducts();
-                                _showMessage('Urutan diubah ke $_currentSort');
                               },
                             ),
                             const SizedBox(height: 10),

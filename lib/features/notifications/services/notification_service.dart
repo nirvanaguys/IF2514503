@@ -306,4 +306,40 @@ class NotificationService {
       debugPrint('Notice markAllAsRead: $e');
     }
   }
+
+  /// Memastikan notifikasi pembayaran berhasil tercatat di tabel `notifications`
+  /// dan memperbarui badge lonceng notifikasi di dalam aplikasi.
+  Future<void> ensurePaymentSuccessNotification({
+    required String userId,
+    required String type,
+    required String title,
+    required String body,
+    required String referenceId,
+  }) async {
+    final client = _client;
+    if (client == null || userId.isEmpty) return;
+
+    try {
+      final existing = await client
+          .from('notifications')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('reference_id', referenceId)
+          .eq('type', type)
+          .limit(1);
+
+      if ((existing as List<dynamic>).isEmpty) {
+        await client.from('notifications').insert({
+          'user_id': userId,
+          'type': type,
+          'title': title,
+          'body': body,
+          'reference_id': referenceId,
+        });
+      }
+      await refreshUnreadCount(userId);
+    } catch (e) {
+      debugPrint('Notice ensurePaymentSuccessNotification: $e');
+    }
+  }
 }

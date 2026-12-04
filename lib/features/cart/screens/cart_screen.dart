@@ -143,8 +143,7 @@ class _CartScreenState extends State<CartScreen> {
                 );
                 if (confirm == true) {
                   await _cartService.clearCart(user?.id);
-                  setState(() {});
-                  _showMessage('Keranjang belanja dikosongkan.');
+                  if (mounted) setState(() {});
                 }
               },
             ),

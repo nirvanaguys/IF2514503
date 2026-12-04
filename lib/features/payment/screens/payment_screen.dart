@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../notifications/services/notification_service.dart';
 import '../models/payment_model.dart';
 import '../services/payment_service.dart';
 
@@ -105,27 +106,40 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       setState(() => _payment = updated);
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Status terbaru: ${updated.statusLabel}'),
-            backgroundColor: updated.isPaid ? AppTheme.forest : null,
-          ),
-        );
+      if (updated.isPaid) {
+        await _recordPaymentSuccessNotification(updated);
+      }
     } catch (e) {
       // Fallback baca dari DB jika webhook sudah memperbarui tabel payments
       final fromDb = await _paymentService.fetchPaymentById(payment.id);
       if (!mounted) return;
       if (fromDb != null) {
         setState(() => _payment = fromDb);
+        if (fromDb.isPaid) {
+          await _recordPaymentSuccessNotification(fromDb);
+        }
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) setState(() => _isCheckingStatus = false);
     }
+  }
+
+  Future<void> _recordPaymentSuccessNotification(PaymentModel updated) async {
+    final isSubscription = updated.subscriptionId != null;
+    final refId = updated.orderId ?? updated.subscriptionId ?? updated.id;
+    await NotificationService().ensurePaymentSuccessNotification(
+      userId: updated.userId,
+      type: isSubscription ? 'subscription' : 'order',
+      title: isSubscription ? 'Langganan Aktif' : 'Pembayaran Berhasil',
+      body: isSubscription
+          ? 'Pembayaran langganan Anda berhasil diverifikasi. Paket kini aktif.'
+          : 'Pembayaran pesanan Anda berhasil diverifikasi dan siap diproses.',
+      referenceId: refId,
+    );
   }
 
   void _copyText(String label, String value) {
