@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/supabase_config.dart';
+import 'features/notifications/services/local_notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +26,8 @@ Future<void> main() async {
   } catch (e, stackTrace) {
     debugPrint('Supabase initialization warning/error: $e\n$stackTrace');
   }
+
+  await LocalNotificationService().initialize();
 
   runApp(const DaunKuApp());
 }

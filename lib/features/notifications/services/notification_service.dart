@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '../../../core/errors/app_exception.dart';
 import '../models/notification_models.dart';
+import 'local_notification_service.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -101,7 +102,9 @@ class NotificationService {
           .select()
           .single();
 
-      return CareReminderModel.fromJson(response);
+      final created = CareReminderModel.fromJson(response);
+      await LocalNotificationService().scheduleReminder(created);
+      return created;
     } catch (e) {
       debugPrint('Notice createReminder: $e');
       throw const DatabaseException(
@@ -132,7 +135,9 @@ class NotificationService {
           .select()
           .single();
 
-      return CareReminderModel.fromJson(response);
+      final updated = CareReminderModel.fromJson(response);
+      await LocalNotificationService().scheduleReminder(updated);
+      return updated;
     } catch (e) {
       debugPrint('Notice updateReminder: $e');
       throw const DatabaseException(
@@ -187,6 +192,7 @@ class NotificationService {
           .delete()
           .eq('id', reminderId)
           .eq('user_id', userId);
+      await LocalNotificationService().cancelReminder(reminderId);
     } catch (e) {
       debugPrint('Notice deleteReminder: $e');
       throw const DatabaseException(
@@ -336,10 +342,73 @@ class NotificationService {
           'body': body,
           'reference_id': referenceId,
         });
+        await LocalNotificationService().showInstantNotification(
+          id: referenceId.hashCode & 0x7FFFFFFF,
+          title: title,
+          body: body,
+          payload: '$type:$referenceId',
+        );
       }
       await refreshUnreadCount(userId);
     } catch (e) {
       debugPrint('Notice ensurePaymentSuccessNotification: $e');
+    }
+  }
+
+  /// Menjadwalkan notifikasi sistem untuk pengingat yang akan datang, dan
+  /// mencatat pengingat aktif yang sudah jatuh tempo ke tabel `notifications`
+  /// agar muncul di tab Notifikasi & badge lonceng.
+  Future<void> syncCareReminders(
+    String userId, {
+    List<CareReminderModel>? reminders,
+  }) async {
+    final client = _client;
+    if (client == null || userId.isEmpty) return;
+
+    try {
+      final list = reminders ?? await fetchReminders(userId);
+      await LocalNotificationService().syncReminders(list);
+
+      final now = DateTime.now();
+      var insertedAny = false;
+
+      for (final reminder in list) {
+        if (!reminder.isActive || reminder.isCompleted) continue;
+        if (reminder.scheduledAt.toLocal().isAfter(now)) continue;
+
+        final refId =
+            'reminder:${reminder.id}:${reminder.scheduledAt.toUtc().toIso8601String()}';
+        final existing = await client
+            .from('notifications')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('type', 'reminder')
+            .eq('reference_id', refId)
+            .limit(1);
+
+        if ((existing as List<dynamic>).isEmpty) {
+          final title = 'Waktunya ${reminder.activityLabel}: ${reminder.title}';
+          final body =
+              reminder.notes != null && reminder.notes!.trim().isNotEmpty
+              ? '${reminder.plantName} — ${reminder.notes!.trim()}'
+              : 'Tanaman ${reminder.plantName} sudah waktunya dirawat sesuai jadwal.';
+
+          await client.from('notifications').insert({
+            'user_id': userId,
+            'type': 'reminder',
+            'title': title,
+            'body': body,
+            'reference_id': refId,
+          });
+          insertedAny = true;
+        }
+      }
+
+      if (insertedAny) {
+        await refreshUnreadCount(userId);
+      }
+    } catch (e) {
+      debugPrint('Notice syncCareReminders: $e');
     }
   }
 }

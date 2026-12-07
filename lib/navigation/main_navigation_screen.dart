@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../features/auth/services/auth_service.dart';
 import '../features/diagnosis/diagnosis_screen.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/marketplace/screens/marketplace_screen.dart';
+import '../features/notifications/services/notification_service.dart';
 import '../features/profile/screens/profile_screen.dart';
 import 'widgets/main_bottom_nav.dart';
 
@@ -15,21 +17,39 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   late int _currentIndex;
   late final ValueNotifier<int> _tabActivationNotifier;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex;
     _tabActivationNotifier = ValueNotifier<int>(widget.initialIndex);
+    _syncNotificationsAndReminders();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabActivationNotifier.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncNotificationsAndReminders();
+    }
+  }
+
+  Future<void> _syncNotificationsAndReminders() async {
+    final userId = AuthService().currentUser?.id;
+    if (userId == null || userId.isEmpty) return;
+    await NotificationService().syncCareReminders(userId);
+    await NotificationService().refreshUnreadCount(userId);
   }
 
   void _onTabSelected(int index) {

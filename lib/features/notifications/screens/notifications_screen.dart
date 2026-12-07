@@ -75,15 +75,19 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     String? remErr;
 
     try {
-      notifList = await _notificationService.fetchNotifications(user.id);
+      reminderList = await _notificationService.fetchReminders(user.id);
+      await _notificationService.syncCareReminders(
+        user.id,
+        reminders: reminderList,
+      );
     } catch (e) {
-      notifErr = e.toString();
+      remErr = e.toString();
     }
 
     try {
-      reminderList = await _notificationService.fetchReminders(user.id);
+      notifList = await _notificationService.fetchNotifications(user.id);
     } catch (e) {
-      remErr = e.toString();
+      notifErr = e.toString();
     }
 
     if (mounted) {

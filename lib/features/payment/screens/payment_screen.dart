@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,10 +30,12 @@ class PaymentScreen extends StatefulWidget {
   State<PaymentScreen> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PaymentScreenState extends State<PaymentScreen>
+    with WidgetsBindingObserver {
   final _paymentService = PaymentService();
 
   PaymentModel? _payment;
+  Timer? _pollTimer;
   bool _isLoading = false;
   bool _isCheckingStatus = false;
   String? _errorMessage;
@@ -40,11 +44,46 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.initialPayment != null) {
       _payment = widget.initialPayment;
+      _startAutoPollingIfPending();
     } else {
       _initPayment();
     }
+  }
+
+  @override
+  void dispose() {
+    _stopAutoPolling();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _payment != null &&
+        _payment!.isPending) {
+      _checkStatus(silent: true);
+    }
+  }
+
+  void _startAutoPollingIfPending() {
+    _stopAutoPolling();
+    if (_payment == null || !_payment!.isPending) return;
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _payment == null || !_payment!.isPending) {
+        _stopAutoPolling();
+        return;
+      }
+      _checkStatus(silent: true);
+    });
+  }
+
+  void _stopAutoPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
   }
 
   Future<void> _initPayment() async {
@@ -84,6 +123,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           _payment = payment;
           _isLoading = false;
         });
+        _startAutoPollingIfPending();
       }
     } catch (e) {
       if (mounted) {
@@ -95,17 +135,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
-  Future<void> _checkStatus() async {
+  Future<void> _checkStatus({bool silent = false}) async {
     final payment = _payment;
     if (payment == null || _isCheckingStatus) return;
 
-    setState(() => _isCheckingStatus = true);
+    if (!silent) {
+      setState(() => _isCheckingStatus = true);
+    } else {
+      _isCheckingStatus = true;
+    }
 
     try {
       final updated = await _paymentService.checkPaymentStatus(payment.id);
       if (!mounted) return;
       setState(() => _payment = updated);
 
+      if (!updated.isPending) {
+        _stopAutoPolling();
+      }
       if (updated.isPaid) {
         await _recordPaymentSuccessNotification(updated);
       }
@@ -115,16 +162,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       if (fromDb != null) {
         setState(() => _payment = fromDb);
+        if (!fromDb.isPending) {
+          _stopAutoPolling();
+        }
         if (fromDb.isPaid) {
           await _recordPaymentSuccessNotification(fromDb);
         }
       }
-      if (!mounted) return;
+      if (!mounted || silent) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
-      if (mounted) setState(() => _isCheckingStatus = false);
+      if (mounted) {
+        if (!silent) {
+          setState(() => _isCheckingStatus = false);
+        } else {
+          _isCheckingStatus = false;
+        }
+      }
     }
   }
 
